@@ -9,9 +9,10 @@ const STRINGS = {
     "hero.bio": "Maths and physics teacher and University of Turin collaborator. Online I go by bradwave, and I like to build educational web apps about maths and physics.",
     "filter.all": "All",
     "filter.tools": "Interactive tools",
-    "filter.active": "Active",
-    "filter.preai": "Pre-AI",
-    "filter.academic": "Academic",
+    "filter.maths": "Maths",
+    "filter.physics": "Physics",
+    "filter.music": "Music",
+    "filter.school": "School",
     "sec.active": "Active",
     "sec.preai": "Pre-AI standalone apps",
     "sec.preai_note": "Older apps written by hand before I started using AI tools.",
@@ -64,9 +65,10 @@ const STRINGS = {
     "hero.bio": "Insegnante di matematica e fisica e collaboratore all'Università di Torino. Online uso il nick bradwave, e mi piace creare web app didattiche di matematica e fisica.",
     "filter.all": "Tutti",
     "filter.tools": "Strumenti interattivi",
-    "filter.active": "Attivi",
-    "filter.preai": "Pre-AI",
-    "filter.academic": "Università",
+    "filter.maths": "Matematica",
+    "filter.physics": "Fisica",
+    "filter.music": "Musica",
+    "filter.school": "Scuola",
     "sec.active": "Attivi",
     "sec.preai": "App scritte a mano (pre-AI)",
     "sec.preai_note": "App più vecchie scritte a mano prima di iniziare a usare strumenti AI.",
@@ -112,7 +114,7 @@ const STRINGS = {
 };
 
 const THEME_KEY = "bradwave-theme";
-const VALID_FILTERS = new Set(["all", "tools", "active", "preai", "academic"]);
+const VALID_FILTERS = new Set(["all", "tools", "maths", "physics", "music", "school"]);
 const sections = Array.from(document.querySelectorAll("section[data-layer]"));
 const filterButtons = Array.from(document.querySelectorAll(".filter-btn"));
 const countEl = document.getElementById("visible-count");
@@ -191,18 +193,18 @@ function applyFilter(filter, updateUrl = false) {
     const entries = Array.from(sec.querySelectorAll("[data-entry]"));
     let secVisible = 0;
 
-    if (currentFilter === "tools") {
+    if (currentFilter === "all") {
+      entries.forEach(el => setVisible(el, true));
+      setVisible(sec, true);
+      secVisible = entries.length;
+    } else {
       entries.forEach(el => {
-        const show = el.dataset.tool === "true";
+        const tags = (el.dataset.tags || "").split(/\s+/);
+        const show = tags.includes(currentFilter);
         setVisible(el, show);
         if (show) secVisible++;
       });
       setVisible(sec, secVisible > 0);
-    } else {
-      const showSec = currentFilter === "all" || sec.dataset.layer === currentFilter;
-      entries.forEach(el => setVisible(el, true));
-      setVisible(sec, showSec);
-      if (showSec) secVisible = entries.length;
     }
 
     visibleEntries += secVisible;

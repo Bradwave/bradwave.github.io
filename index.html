@@ -88,9 +88,10 @@
       <div class="filters" role="group" aria-label="Filter projects">
         <button type="button" data-filter="all" aria-pressed="true" class="filter-btn mono" data-i18n="filter.all">All</button>
         <button type="button" data-filter="tools" aria-pressed="false" class="filter-btn mono" data-i18n="filter.tools">Interactive tools</button>
-        <button type="button" data-filter="active" aria-pressed="false" class="filter-btn mono" data-i18n="filter.active">Active</button>
-        <button type="button" data-filter="preai" aria-pressed="false" class="filter-btn mono" data-i18n="filter.preai">Pre-AI</button>
-        <button type="button" data-filter="academic" aria-pressed="false" class="filter-btn mono" data-i18n="filter.academic">Academic</button>
+        <button type="button" data-filter="maths" aria-pressed="false" class="filter-btn mono" data-i18n="filter.maths">Maths</button>
+        <button type="button" data-filter="physics" aria-pressed="false" class="filter-btn mono" data-i18n="filter.physics">Physics</button>
+        <button type="button" data-filter="music" aria-pressed="false" class="filter-btn mono" data-i18n="filter.music">Music</button>
+        <button type="button" data-filter="school" aria-pressed="false" class="filter-btn mono" data-i18n="filter.school">School</button>
       </div>
       <div id="visible-count" class="count mono tabular"></div>
     </div>
@@ -104,7 +105,7 @@
         </div>
 
         <div class="card-grid">
-          <article class="card card-flagship" data-entry data-tool="false">
+          <article class="card card-flagship" data-entry data-tags="maths physics school">
             <div>
               <div class="card-head">
                 <div class="card-id"><span class="name">matephis</span></div>
@@ -120,7 +121,7 @@
             </div>
           </article>
 
-          <article class="card card-flagship" data-entry data-tool="true">
+          <article class="card card-flagship" data-entry data-tags="tools maths physics school">
             <div>
               <div class="card-head">
                 <div class="card-id"><span class="name">labs</span></div>
@@ -147,7 +148,7 @@
         <p class="sec-note" data-i18n="sec.preai_note">Older apps written by hand before I started using AI tools.</p>
 
         <div class="card-grid">
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">freehandfourier</span></div>
               <div class="actions mono">
@@ -158,7 +159,7 @@
             <p class="desc" data-i18n="item.freehandfourier">Draw a closed curve and watch a Fourier series recreate it.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools physics">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">inertia</span></div>
               <div class="actions mono">
@@ -169,7 +170,7 @@
             <p class="desc" data-i18n="item.inertia">Motion physics simulation and kinematics plotter.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">complexp</span></div>
               <div class="actions mono">
@@ -180,7 +181,7 @@
             <p class="desc" data-i18n="item.complexp">Taylor expansion of the complex exponential function.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">trigonopoly</span></div>
               <div class="actions mono">
@@ -191,7 +192,7 @@
             <p class="desc" data-i18n="item.trigonopoly">Trigonometric polynomial representation with epicycles.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools physics">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2024</span><span class="name">emwave</span></div>
               <div class="actions mono">
@@ -202,7 +203,7 @@
             <p class="desc" data-i18n="item.emwave">Electromagnetic wave radiated by an accelerating charge.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools physics">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2024</span><span class="name">reactiontime</span></div>
               <div class="actions mono">
@@ -213,7 +214,7 @@
             <p class="desc" data-i18n="item.reactiontime">Minimal browser app to measure reaction times.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2021</span><span class="name">juliaset</span></div>
               <div class="actions mono">
@@ -224,7 +225,7 @@
             <p class="desc" data-i18n="item.juliaset">Julia and Mandelbrot set visualizer.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2021</span><span class="name">chaosgame</span></div>
               <div class="actions mono">
@@ -235,7 +236,7 @@
             <p class="desc" data-i18n="item.chaosgame">Chaos game fractal generator.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools music">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2020</span><span class="name">PianoFreq</span></div>
               <div class="actions mono">
@@ -246,7 +247,7 @@
             <p class="desc" data-i18n="item.pianofreq">Piano tuning app for comparing temperaments.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2020</span><span class="name">KleinInt</span></div>
               <div class="actions mono">
@@ -257,7 +258,7 @@
             <p class="desc" data-i18n="item.kleinint">Klein's geometric interpretation of continued fractions.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2020</span><span class="name">DiophEq</span></div>
               <div class="actions mono">
@@ -278,7 +279,7 @@
         </div>
 
         <div class="card-grid">
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">fourier-tools</span></div>
               <div class="actions mono">
@@ -289,7 +290,7 @@
             <p class="desc" data-i18n="item.fourier">Signal and Fourier analysis apps.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools physics">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">motus</span></div>
               <div class="actions mono">
@@ -310,7 +311,7 @@
         </div>
 
         <div class="card-grid">
-          <article class="card" data-entry data-tool="false">
+          <article class="card" data-entry data-tags="school">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2026</span><span class="name">fancytests</span></div>
               <div class="actions mono">
@@ -321,7 +322,7 @@
             <p class="desc" data-i18n="item.fancytests">LaTeX package for writing school exams.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools school">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2026</span><span class="name">obfusca</span></div>
               <div class="actions mono">
@@ -342,7 +343,7 @@
         </div>
 
         <div class="card-grid">
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools music">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2026</span><span class="name">music-lab</span></div>
               <div class="actions mono">
@@ -353,7 +354,7 @@
             <p class="desc" data-i18n="item.musiclab">Pixel-art Web Audio instruments and grooveboxes.</p>
           </article>
 
-          <article class="card" data-entry data-tool="false">
+          <article class="card" data-entry data-tags="">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">stuff</span></div>
               <div class="actions mono">
@@ -374,7 +375,7 @@
         </div>
 
         <div class="card-grid">
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2026</span><span class="name">dynagraph</span></div>
               <div class="actions mono">
@@ -385,7 +386,7 @@
             <p class="desc" data-i18n="item.dynagraph">A dynagraph app made for the University of Turin.</p>
           </article>
 
-          <article class="card" data-entry data-tool="true">
+          <article class="card" data-entry data-tags="tools maths">
             <div>
               <div class="card-head">
                 <div class="card-id"><span class="year mono tabular">2022</span><span class="name">masterthesis + gabor</span></div>
@@ -406,7 +407,7 @@
             </div>
           </article>
 
-          <article class="card" data-entry data-tool="false">
+          <article class="card" data-entry data-tags="maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2021</span><span class="name">turingpattern</span></div>
               <div class="actions mono">
@@ -417,7 +418,7 @@
             <p class="desc" data-i18n="item.turing">Interactive dissertation on Turing patterns and morphogenesis.</p>
           </article>
 
-          <article class="card" data-entry data-tool="false">
+          <article class="card" data-entry data-tags="maths music">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2021</span><span class="name">MuseFraction</span></div>
               <div class="actions mono">
@@ -428,7 +429,7 @@
             <p class="desc" data-i18n="item.musefraction">Interactive exploration of music systems and tuning methods.</p>
           </article>
 
-          <article class="card" data-entry data-tool="false">
+          <article class="card" data-entry data-tags="maths">
             <div>
               <div class="card-head">
                 <div class="card-id"><span class="year mono tabular">2020</span><span class="name">thesis + report</span></div>
