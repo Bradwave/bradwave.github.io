@@ -23,10 +23,17 @@
 
   /* ---- Colours, sizes, light ---- */
 
+  const OUTLINE = 1.25;
+  // The side of a dot, the same in both drawings: a whole number of pixels of the screen
+  function dotSize() {
+    const pixel = devicePixelRatio || 1;
+    return Math.round((phone.matches ? 1.5 : 2) * pixel) / pixel;
+  }
+
   let C = {};
   function readColours() {
     const css = getComputedStyle(document.documentElement);
-    for (const name of ["bg", "border", "muted", "text", "ink", "red"]) C[name] = css.getPropertyValue("--" + name).trim();
+    for (const name of ["bg", "border", "muted", "ink", "red"]) C[name] = css.getPropertyValue("--" + name).trim();
     C.dark = isDarkActive();
     C.dots = C.dark ? C.muted : C.ink;
   }
@@ -90,7 +97,7 @@
     });
 
     // Which mountain is seen in each cell, on which side of its crest, and how far down
-    const size = phone.matches ? 2 : 3, cols = Math.ceil(w / size), rows = Math.ceil(h / size);
+    const size = dotSize(), cols = Math.ceil(w / size), rows = Math.ceil(h / size);
     cells = { size, cols, rows, owner: new Int8Array(cols * rows).fill(-1), left: new Uint8Array(cols * rows), low: new Float32Array(cols * rows) };
     cells.sheet = Object.assign(document.createElement("canvas"), { width: cols, height: rows });
     fillCells();
@@ -104,7 +111,7 @@
   }
 
   const shown = p => !p.card.hidden;
-  const depth = () => peaks.filter(shown).sort((a, b) => b.h - a.h); // the highest are the farthest
+  const depth = (which = shown) => peaks.filter(which).sort((a, b) => b.h - a.h); // the highest are the farthest
 
   function fillCells() {
     const { size, cols, rows, owner, left, low } = cells, { h } = view;
@@ -130,9 +137,15 @@
     const box = land.getBoundingClientRect(), sun = sunPlace(), x = sun.x - box.left - scrollX, y = sun.y - box.top - scrollY;
     ctx.clearRect(0, 0, w, h);
     drawSun(ctx, x, y);
+    if (light) { // it goes behind the head
+      const head = face.getBoundingClientRect();
+      ctx.globalCompositeOperation = "destination-out";
+      ctx.drawImage(picture, head.left - box.left, head.top - box.top, head.width, head.height);
+      ctx.globalCompositeOperation = "source-over";
+    }
 
-    for (const p of peaks.filter(p => !shown(p))) outline(ctx, p, C.border);
-    for (const p of depth()) outline(ctx, p, p === chosen ? C.red : C.ink, true);
+    for (const p of depth(p => !shown(p))) outline(ctx, p, C.border);
+    for (const p of depth()) outline(ctx, p, p === chosen ? C.red : C.ink);
 
     // The two sides of each mountain: how much sun they get
     const sides = peaks.map(p => {
@@ -161,19 +174,18 @@
     if (printed === 1) ctx.fill();
   }
 
-  function outline(ctx, p, colour, solid) {
+  // A mountain hides what is behind it
+  function outline(ctx, p, colour) {
     const seen = p.line.filter(([x]) => x <= printed * view.w), profile = new Path2D();
     if (!seen.length) return;
     for (const [x, y] of seen) profile.lineTo(x, y);
-    if (solid) {
-      const body = new Path2D(profile);
-      body.lineTo(seen.at(-1)[0], view.h);
-      body.lineTo(seen[0][0], view.h);
-      ctx.fillStyle = C.bg;
-      ctx.fill(body);
-    }
+    const body = new Path2D(profile);
+    body.lineTo(seen.at(-1)[0], view.h);
+    body.lineTo(seen[0][0], view.h);
+    ctx.fillStyle = C.bg;
+    ctx.fill(body);
     ctx.strokeStyle = colour;
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = OUTLINE;
     ctx.lineJoin = "round";
     ctx.stroke(profile);
   }
@@ -181,6 +193,7 @@
   // By day a disc, by night a crescent
   function drawSun(ctx, x, y) {
     const r = 9;
+    if (y < r) return; // above the range there is only its light
     ctx.beginPath();
     if (C.dark) {
       ctx.arc(x, y, r, 0.35 * Math.PI, 1.65 * Math.PI);
@@ -236,7 +249,7 @@
   /* ---- The portrait ---- */
 
   const N = 230;
-  let lines = false, light, inside; // how light each point of the picture is, and whether it is part of the head
+  let lines = false, light, inside, edge; // how light each point of the picture is, and whether it is part of the head
 
   const picture = new Image();
   picture.onload = () => {
@@ -245,6 +258,7 @@
     const d = ctx.getImageData(0, 0, N, N).data;
     light = Float32Array.from({ length: N * N }, (_, i) => clamp((d[4 * i] / 255 - 0.1) / 0.68, 0, 1)); // more contrast
     inside = Uint8Array.from({ length: N * N }, (_, i) => d[4 * i + 3] > 127);
+    edge = contour(soften(Float32Array.from(inside)), N, 0.5);
     redraw();
   };
   picture.src = "portrait.webp";
@@ -265,10 +279,10 @@
   function drawPortrait() {
     if (!light) return;
     const { ctx, w } = fit(face), at = shine(), front = printed * 1.4;
-    ctx.fillStyle = ctx.strokeStyle = C.dark ? C.text : C.ink;
+    ctx.fillStyle = C.dots;
+    ctx.strokeStyle = C.ink;
     if (!lines) {
-      const pixel = devicePixelRatio || 1, size = Math.round((phone.matches ? 1 : 1.5) * pixel) / pixel; // whole pixels
-      const n = Math.floor(w / size), k = N / n;
+      const size = dotSize(), n = Math.floor(w / size), k = N / n;
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
         const v = at((c + 0.5) * k, (r + 0.5) * k);
         if (v < 0) continue;
@@ -276,31 +290,49 @@
         if (tone > order(c, r)) ctx.fillRect(c * size, r * size, size, size);
       }
     }
-    if (lines) drawContours(ctx, w, at, [-0.5, 0.12, 0.28, 0.44, 0.6, 0.76]);
-    else if (C.dark && printed === 1) drawContours(ctx, w, at, [-0.5]); // black hair on black
+    if (lines) {
+      const step = 2, n = N / step;
+      const field = Float32Array.from({ length: n * n }, (_, i) => at((i % n) * step, Math.floor(i / n) * step));
+      for (const level of [0.12, 0.28, 0.44, 0.6, 0.76]) drawPath(ctx, contour(field, n, level), w / n, 0.7);
+    }
+    drawPath(ctx, edge, w / N, OUTLINE);
     drawThought(ctx, w / 460);
   }
 
-  // The lines where the light has a certain level, as the altitude on a map; the first is the edge of the head
-  function drawContours(ctx, w, at, levels) {
-    const step = 2, n = N / step, k = w / n;
-    const field = Float32Array.from({ length: n * n }, (_, i) => at((i % n) * step, Math.floor(i / n) * step));
-    levels.forEach((level, nth) => {
-      ctx.lineWidth = nth ? 0.7 : 1.2;
-      ctx.beginPath();
-      for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
-        const i = r * n + c, q = [field[i], field[i + 1], field[i + n + 1], field[i + n]].map(v => v - level), p = [];
-        if (q[0] * q[1] < 0) p.push([c + q[0] / (q[0] - q[1]), r]);
-        if (q[1] * q[2] < 0) p.push([c + 1, r + q[1] / (q[1] - q[2])]);
-        if (q[2] * q[3] < 0) p.push([c + 1 - q[2] / (q[2] - q[3]), r + 1]);
-        if (q[3] * q[0] < 0) p.push([c, r + 1 - q[3] / (q[3] - q[0])]);
-        for (let j = 0; j + 1 < p.length; j += 2) {
-          ctx.moveTo(p[j][0] * k, p[j][1] * k);
-          ctx.lineTo(p[j + 1][0] * k, p[j + 1][1] * k);
-        }
+  // Each value becomes the mean of those around it
+  const soften = field => field.map((v, i) => {
+    let sum = 0;
+    for (let r = -1; r <= 1; r++) for (let c = -1; c <= 1; c++) sum += field[i + r * N + c] || 0;
+    return sum / 9;
+  });
+
+  // The line where a field of n × n values has a certain level, as the altitude on a map
+  function contour(field, n, level) {
+    const path = new Path2D();
+    for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
+      const i = r * n + c, q = [field[i], field[i + 1], field[i + n + 1], field[i + n]].map(v => v - level), p = [];
+      if (q[0] * q[1] < 0) p.push([c + q[0] / (q[0] - q[1]), r]);
+      if (q[1] * q[2] < 0) p.push([c + 1, r + q[1] / (q[1] - q[2])]);
+      if (q[2] * q[3] < 0) p.push([c + 1 - q[2] / (q[2] - q[3]), r + 1]);
+      if (q[3] * q[0] < 0) p.push([c, r + 1 - q[3] / (q[3] - q[0])]);
+      for (let j = 0; j + 1 < p.length; j += 2) {
+        path.moveTo(p[j][0], p[j][1]);
+        path.lineTo(p[j + 1][0], p[j + 1][1]);
       }
-      ctx.stroke();
-    });
+    }
+    return path;
+  }
+
+  function drawPath(ctx, path, scale, width) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, printed * face.clientWidth, face.clientHeight);
+    ctx.clip();
+    ctx.scale(scale, scale);
+    ctx.lineWidth = width / scale;
+    ctx.lineCap = "round";
+    ctx.stroke(path);
+    ctx.restore();
   }
 
   // The wave above the head, as in the original picture: as high as the mountain that is being looked at

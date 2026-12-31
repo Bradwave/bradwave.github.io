@@ -292,6 +292,8 @@ button:focus-visible {
 }
 
 .portrait {
+  /* The head comes up from behind the mountains */
+  margin: 0 2.5rem -9.9rem 0;
   padding: 0;
   border: 0;
   background: none;
@@ -300,25 +302,33 @@ button:focus-visible {
 
 .portrait canvas {
   display: block;
-  width: 13rem;
-  height: 13rem;
+  width: 16rem;
+  height: 16rem;
 }
 
 @media (max-width: 639px) {
   .masthead {
-    align-items: start;
-    gap: 0.5rem;
+    position: relative;
+    display: block;
+  }
+
+  .portrait {
+    position: absolute;
+    right: 0;
+    bottom: -6.6rem;
+    margin: 0;
   }
 
   .portrait canvas {
-    width: 7.5rem;
-    height: 7.5rem;
+    width: 8.5rem;
+    height: 8.5rem;
   }
 }
 
 /* The range of projects */
 .range {
   position: relative;
+  z-index: 1;
   margin-top: 1rem;
 }
 
