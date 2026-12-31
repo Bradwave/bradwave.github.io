@@ -4,6 +4,8 @@
 //              the number of commits (logarithmic). To update them: data-since and data-commits of the card in index.html
 //   Portrait   portrait.webp, in dots or, after a click, in contour lines. It turns to the chosen mountain and shoots its
 //              thought at it through the glasses
+//   Thought    what is inside the project, in the sky over its mountain while it is hit: see thoughts.js
+//   Hiker      always on the way to the chosen mountain, to plant a flag on it
 
 (() => {
   // In which order the 64 cells of a block of 8 × 8 get their ink: each as far as it can be from the ones before
@@ -70,6 +72,7 @@
   const peaks = cards.map(card => ({
     card,
     link: card.querySelector(".cover"),
+    thought: thoughtOf(card),
     name: card.querySelector(".name").textContent,
     about: card.querySelector(".desc"),
     since: card.dataset.since,
@@ -81,7 +84,8 @@
   let held = false, stare = 0, until = 0, next = 0, blinks = Infinity; // what it looks at, when it shoots and when it blinks
   let living = false, moving = false, stale = false, shut = 0, before = 0;
   let reach = 0, target = null, painted = 1, shaking = 0, sparks = []; // how far the wave is, where it goes, how red the mountain is and how much it shakes
-  let view, cells;
+  let idea = 0, place = null, began = 0; // how far the thought is, where, and since when
+  let view, cells, hiker;
 
   // The profile of a mountain: a peak with a broken line on both sides, always the same for the same mountain
   const rough = (x, seed) => Math.sin(x * 0.31 + seed) + 0.7 * Math.sin(x * 0.83 + 2 * seed) + 0.45 * Math.sin(x * 1.9 + 3 * seed);
@@ -132,9 +136,10 @@
 
     // Which mountain is seen in each cell, on which side of its crest, and how far down
     const size = dotSize(), cols = Math.ceil(w / size), rows = Math.ceil(h / size);
-    cells = { size, cols, rows, owner: new Int8Array(cols * rows).fill(-1), left: new Uint8Array(cols * rows), low: new Float32Array(cols * rows) };
+    cells = { size, cols, rows, owner: new Int8Array(cols * rows).fill(-1), left: new Uint8Array(cols * rows), low: new Float32Array(cols * rows), sky: new Float32Array(cols) };
     cells.sheet = Object.assign(document.createElement("canvas"), { width: cols, height: rows });
     fillCells();
+    settle();
 
     years.textContent = "";
     for (const p of first) {
@@ -148,12 +153,14 @@
   const depth = (which = shown) => peaks.filter(which).sort((a, b) => b.h - a.h); // the highest are the farthest
 
   function fillCells() {
-    const { size, cols, rows, owner, left, low } = cells, { h } = view;
+    const { size, cols, rows, owner, left, low, sky } = cells, { h } = view;
     owner.fill(-1);
+    sky.fill(h);
     for (const p of [...depth(p => !shown(p)), ...depth()]) {
       const k = shown(p) ? peaks.indexOf(p) : -1;
       for (let c = Math.max(0, Math.floor((p.x - p.half) / size)); c < Math.min(cols, (p.x + p.half) / size); c++) {
         const x = (c + 0.5) * size, top = h - height(p, x), wave = ripple(p, x);
+        sky[c] = Math.min(sky[c], top);
         for (let r = Math.max(0, Math.ceil(top / size)); r < rows; r++) {
           const i = r * cols + c, y = (r + 0.5) * size, down = y + wave - (h - p.h);
           owner[i] = k;
@@ -216,7 +223,61 @@
     ctx.moveTo(chosen.x, top - 9);
     ctx.lineTo(chosen.x + 4.5, top - 1);
     ctx.lineTo(chosen.x - 4.5, top - 1);
-    if (printed === 1) ctx.fill();
+    if (printed < 1) return;
+    if (hiker.flag !== chosen) ctx.fill();
+    drawHiker(ctx, size, Math.round(top / size));
+  }
+
+  // The hiker and the flag, one letter for each dot: r is red
+  const BODY = ["...##..", "...##..", ".rr#...", ".rr##..", ".rr#.#.", "...#..#"];
+  const WALK = [["..#.#.#", ".#..#.#", ".#...##"], ["...##.#", "...#..#", "...#..#"]].map(legs => [...BODY, ...legs]);
+  const CHEER = ["...##..", ".#.##.#", ".#.#..#", "..####.", "...#...", "...#...", "..#.#..", ".#...#.", ".#...#."];
+  const FLAGS = [["#rrr..", "#rrrrr", "#rrrr.", "#.....", "#.....", "#.....", "#.....", "#.....", "#....."], ["#rr.r.", "#rrrrr", "#.rrr.", "#.....", "#.....", "#.....", "#.....", "#.....", "#....."]];
+
+  function sprite(ctx, rows, x, y, size, mirrored) {
+    const dots = rows.flatMap((row, j) => [...row].map((dot, i) => [dot, x + (mirrored ? row.length - 1 - i : i), y - rows.length + j]));
+    for (const edge of [1, 0]) for (const [dot, c, r] of dots) { // first a clear edge, to be seen among the dots
+      if (dot === ".") continue;
+      ctx.fillStyle = edge ? C.bg : dot === "r" ? C.red : C.ink;
+      ctx.fillRect((c - edge) * size, (r - edge) * size, (1 + 2 * edge) * size, (1 + 2 * edge) * size);
+    }
+  }
+
+  function drawHiker(ctx, size, summit) {
+    const now = performance.now(), c = Math.round(hiker.x / size);
+    if (hiker.flag === chosen) sprite(ctx, FLAGS[hiker.glad > now ? Math.floor(now / 160) % 2 : 0], Math.round(chosen.x / size), summit, size);
+    const y = Math.round((hiker.y - hiker.jump) / size);
+    const pose = hiker.glad > now ? CHEER : WALK[hiker.going ? Math.floor(hiker.x / (2.5 * size)) & 1 : 1];
+    sprite(ctx, pose, clamp(c - 3, 0, cells.cols - 7), y, size, hiker.side > 0);
+  }
+
+  // Already on the summit of the chosen mountain
+  function settle() {
+    hiker = { x: chosen.x - 5 * cells.size, side: -1, flag: chosen, glad: 0, going: false, jump: 0 };
+    hiker.y = ground(hiker.x);
+  }
+
+  // He walks on the skyline, and comes down on the chosen mountain when there is a higher one behind
+  function ground(x) {
+    const near = clamp((50 - Math.abs(x - chosen.x)) / 30, 0, 1), sky = cells.sky[clamp(Math.round(x / cells.size), 0, cells.cols - 1)];
+    return sky + near * (view.h - height(chosen, x) - sky);
+  }
+
+  // He goes to the summit but, while it is being hit, he waits a little further down
+  function hike(now, dt, hit) {
+    const near = (hit ? 14 : 5) * cells.size, goal = clamp(chosen.x + hiker.side * near, 3 * cells.size, view.w - 3 * cells.size);
+    if (Math.abs(hiker.x - chosen.x) > 14 * cells.size) hiker.side = hiker.x < chosen.x ? -1 : 1;
+    const far = goal - hiker.x, step = clamp(Math.abs(far) * 0.5, 45, 230) * dt / 1000;
+    hiker.going = Math.abs(far) > 1;
+    hiker.x = hiker.going ? hiker.x + Math.sign(far) * Math.min(step, Math.abs(far)) : goal;
+    hiker.y += (ground(hiker.x) - hiker.y) * (1 - Math.exp(-dt / 60));
+    if (!hiker.going && !hit && hiker.flag !== chosen) {
+      hiker.flag = chosen;
+      hiker.glad = now + 1400;
+    }
+    const scared = shaking > 0.3 && Math.abs(hiker.x - chosen.x) < 0.6 * chosen.half;
+    hiker.jump = scared ? 7 * cells.size * Math.abs(Math.sin(now / 110)) * shaking * 0.5 : 0;
+    return hiker.going || scared || hiker.glad > now || hiker.flag !== chosen;
   }
 
   // A mountain hides what is behind it
@@ -268,17 +329,18 @@
     chosen.card.classList.remove("lit");
     chosen = p;
     painted = calm.matches ? 1 : 0;
-    shaking = 0;
+    shaking = idea = 0;
+    if (calm.matches) settle();
     read();
     redraw();
-    shoot();
+    shoot(held ? 4500 : 3000);
   }
 
   const nearest = x => peaks.filter(shown).reduce((a, b) => !a || Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a, null);
   const pick = e => {
+    held = true;
     choose(nearest(e.clientX - land.getBoundingClientRect().left));
     chosen.card.classList.add("lit");
-    held = true;
     wake();
   };
   let finger = false; // Safari does not say it in the click
@@ -287,14 +349,15 @@
     moveSun(e); // a tap does not move the pointer
     pick(e);
     if (finger) {
-      stare = performance.now() + 6000; // there is no pointer that stays there
-      shoot();
+      stare = performance.now() + 7000; // there is no pointer that stays there
+      shoot(4500);
     }
   });
   land.addEventListener("pointermove", pick);
   land.addEventListener("pointerleave", () => {
     chosen.card.classList.remove("lit");
     held = false;
+    if (!finger) until = Math.min(until, performance.now() + 400);
     wake();
   });
   land.addEventListener("click", () => {
@@ -501,8 +564,8 @@
   }
 
   // A burst for each mountain and then, while it goes on looking at it, others now and then. Between two of them it may blink
-  function shoot(time = 850) {
-    const pause = 2600 + 2000 * Math.random();
+  function shoot(time) {
+    const pause = 2400 + 1600 * Math.random();
     until = performance.now() + time;
     next = until + pause;
     blinks = Math.random() < 0.75 ? until + pause * (0.35 + 0.25 * Math.random()) : Infinity;
@@ -521,7 +584,7 @@
 
   function live(now) {
     const dt = clamp(now - before, 1, 50), ease = ms => 1 - Math.exp(-dt / ms), staring = held || now < stare;
-    if (staring && now > next) shoot(500 + Math.random() * 300);
+    if (staring && now > next) shoot(3000 + Math.random() * 1500);
     const shooting = now < until && printed === 1, looking = staring || now < until + 350;
     const blink = lids(now - blinks);
     before = now;
@@ -553,6 +616,12 @@
     }
     shaking = hit ? Math.min(1, shaking + dt / 200) : shaking < 0.03 ? 0 : shaking * Math.exp(-dt / 320);
     shake(shaking, now);
+    const hiking = hike(now, dt, hit);
+    if (hit) {
+      if (!idea) place = findPlace(head, box), began = now;
+      idea = Math.min(1, idea + dt / 1800);
+    }
+    if (!looking) idea = Math.max(0, idea - dt / 350);
     sparks = sparks.filter(s => (s.age += dt) < 520);
     for (const s of sparks) {
       s.vy += 0.0005 * dt;
@@ -560,7 +629,7 @@
       s.y += s.vy * dt;
     }
 
-    const busy = shooting || !still || reach > 0 || painted < 1 || shaking > 0 || sparks.length > 0;
+    const busy = shooting || !still || reach > 0 || painted < 1 || shaking > 0 || idea > 0 || hiking || sparks.length > 0;
     if (busy || moving || stale || blink !== shut) {
       shut = blink;
       drawRange();
@@ -573,8 +642,51 @@
     if (living) requestAnimationFrame(live);
   }
 
+  /* ---- The thought ---- */
+
+  // Where there is more sky near the summit, over it or beside it: under the text and the head, over the mountains
+  function findPlace(head, box) {
+    const { size, cols, sky } = cells, busy = [{ left: head.left + 0.06 * head.width, right: head.right - 0.06 * head.width, bottom: head.top + 0.97 * head.height }];
+    for (const text of document.querySelectorAll(".masthead h1, .bio, .meta-links a")) {
+      const words = document.createRange();
+      words.selectNodeContents(text);
+      busy.push(...words.getClientRects());
+    }
+    const most = phone.matches ? 64 : 84, flag = view.h - chosen.h - 11 * size;
+    let best = null;
+    for (let shift = 0; shift <= 170; shift += 10) for (const side of [-1, 1]) for (let high = most; high >= 36; high -= 8) for (const down of [0, 20, 40]) {
+      const wide = 1.7 * high, x = chosen.x + side * shift - wide / 2, floor = flag + down, y = floor - high;
+      if (x < 0 || x + wide > view.w || down && shift < wide / 2 + 8 * size) continue;
+      if (busy.some(b => b.left - box.left < x + wide + 4 && b.right - box.left > x - 4 && b.bottom - box.top > y - 4)) continue;
+      let hidden = 0;
+      for (let c = Math.floor(x / size); c < (x + wide) / size; c++) hidden += clamp((floor - sky[Math.min(c, cols - 1)]) / high, 0, 1) * size / wide;
+      const worth = high * (1 - 1.2 * hidden) - 0.22 * shift;
+      if (!best || worth > best.worth) best = { worth, x, y, rows: Math.floor(high / size), cols: Math.floor(wide / size) };
+    }
+    return best;
+  }
+
+  const paper = document.createElement("canvas"), pen = paper.getContext("2d", { willReadFrequently: true });
+  function drawThought(ctx, now) {
+    if (!place) return;
+    const { rows, cols } = place, { size, sky } = cells, dot = 2 / rows, x = Math.round(place.x / size), y = Math.round(place.y / size);
+    paper.width = cols;
+    paper.height = rows;
+    pen.setTransform(rows / 2, 0, 0, -rows / 2, cols / 2, rows / 2);
+    pen.lineWidth = 1.3 * dot;
+    pen.lineCap = pen.lineJoin = "round";
+    chosen.thought(pen, (now - began) / 1000, dot);
+    const ink = pen.getImageData(0, 0, cols, rows).data;
+    ctx.fillStyle = C.dots;
+    for (let r = 0, i = 3; r < rows; r++) for (let c = 0; c < cols; c++, i += 4) {
+      // It is built from the mountain upwards, and stays behind the others
+      if (ink[i] / 222 * clamp((1.4 * idea - 1 + r / rows) / 0.4, 0, 1) <= order(c, r)) continue;
+      if ((y + r + 1) * size < sky[clamp(x + c, 0, sky.length - 1)]) ctx.fillRect((x + c) * size, (y + r) * size, size, size);
+    }
+  }
+
   function drawBeam(now, head, box) {
-    air.hidden = !reach && !sparks.length;
+    air.hidden = !reach && !sparks.length && !idea;
     if (air.hidden) return;
     const up = box.top - head.top, size = dotSize(), k = head.width / 460, m = pose();
     air.style.top = -up + "px";
@@ -584,6 +696,8 @@
     ctx.lineWidth = 1.75;
     ctx.lineJoin = ctx.lineCap = "round";
     ctx.translate(0, up);
+    if (idea) drawThought(ctx, now);
+    ctx.fillStyle = C.red;
     const loud = (phone.matches ? 2.5 : 3.5) + 4 * chosen.h / view.h;
     if (reach) for (const [ex, ey, phase] of [[297, 204, 0], [366, 238, Math.PI]]) {
       const x = head.left - box.left + k * (m.a * ex + m.c * ey + m.e), y = -up + k * (m.b * ex + m.d * ey + m.f);
@@ -653,7 +767,8 @@
   document.addEventListener("filterchange", () => {
     if (!shown(chosen)) {
       chosen = depth()[0];
-      shoot();
+      idea = 0;
+      shoot(3000);
     }
     fillCells();
     read();
