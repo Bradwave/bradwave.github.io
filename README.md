@@ -4,8 +4,22 @@ Index of my GitHub repositories, educational platforms, pre-AI standalone apps, 
 
 Live at [bradwave.github.io](https://bradwave.github.io/) (or pre-filtered to interactive tools at [bradwave.github.io/?filter=tools](https://bradwave.github.io/?filter=tools)).
 
-At the top, `hero.js` draws a portrait and a range of mountains, one for each project, lit by the pointer. The height of a mountain is the number of commits: to update it, change `data-commits` (and `data-since`, the month of the first commit) of its card in `index.html`.
+## Where things are
 
-While a mountain is hit, a small drawing of what is inside the project appears in the sky. A card chooses it with `data-thought`, one of the names in `thoughts.js`; without it, the card gets the drawing of its topic.
+- `index.html`: the cards. Each one is a project, and also a mountain at the top of the page.
+- `main.js`: the words in English and Italian, the theme and the filters.
+- `hero.js`: the portrait, the mountains and the hiker. All its times are in `TIME`, at the top.
+- `thoughts.js`: the drawing that appears in the sky while a mountain is hit.
+- `dots.js`: the pattern of the dots, and the loading of the page.
+
+## To add a project
+
+Copy a card in `index.html` and change:
+
+- `data-since`: the month of the first commit, which decides the place of the mountain;
+- `data-commits`: the number of commits, which decides its height;
+- `data-tags`: the filters in which it appears;
+- `data-thought` (optional): one of the names in `thoughts.js`. Without it, the card gets the drawing of its topic;
+- its description, here and in both languages of `main.js`.
 
 Static HTML, CSS, and JavaScript. No build step, no external dependencies. Space Grotesk and Space Mono are bundled under the SIL Open Font License (`fonts/`).

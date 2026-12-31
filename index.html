@@ -17,6 +17,11 @@
         var meta = document.querySelector('meta[name="theme-color"]');
         if (meta) meta.setAttribute("content", dark ? "#111315" : "#FFFFFF");
       } catch (e) {}
+      // The page is printed by dots.js. Whatever goes wrong, it is there
+      if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        document.documentElement.classList.add("loading");
+        setTimeout(function () { document.documentElement.classList.remove("loading"); }, 5000);
+      }
     })();
   </script>
 </head>
@@ -490,6 +495,7 @@
   </div>
 
   <script src="main.js" defer></script>
+  <script src="dots.js" defer></script>
   <script src="thoughts.js" defer></script>
   <script src="hero.js" defer></script>
 </body>

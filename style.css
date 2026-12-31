@@ -125,6 +125,11 @@ body {
   }
 }
 
+/* No system colours: neither on what is touched nor on the words that are selected */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 ::selection {
   background-color: var(--red);
   color: var(--on-red);
@@ -267,6 +272,26 @@ button:focus-visible {
   background-color: var(--red-wash);
 }
 
+/* Loading: everything is in its place, and empty until dots.js prints it */
+.loading :is(h1, .bio, .meta-links, .reading, .filters, .sec-head, .sec-note):not(.ready),
+.loading .card:not(.ready) > * {
+  visibility: hidden;
+}
+
+.loading .ready {
+  position: relative;
+}
+
+.dots {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
 /* Masthead */
 .masthead {
   display: grid;
@@ -307,7 +332,6 @@ button:focus-visible {
   border: 0;
   background: none;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
 }
 
 .portrait svg {
@@ -363,7 +387,13 @@ button:focus-visible {
   border-bottom: 1px solid var(--ink);
   cursor: pointer;
   touch-action: pan-y;
-  -webkit-tap-highlight-color: transparent;
+}
+
+/* The sun is the pointer */
+@media (hover: hover) {
+  .land {
+    cursor: none;
+  }
 }
 
 /* From the head to the mountains, over everything: hero.js gives it its place */
@@ -702,7 +732,6 @@ button:focus-visible {
 @media (pointer: coarse) {
   a,
   button {
-    -webkit-tap-highlight-color: transparent;
     touch-action: manipulation;
   }
 

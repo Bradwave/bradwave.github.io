@@ -8,21 +8,29 @@
 //   Hiker      always on the way to the chosen mountain, to plant a flag on it
 
 (() => {
-  // In which order the 64 cells of a block of 8 × 8 get their ink: each as far as it can be from the ones before
-  const ORDER = Array.from({ length: 64 }, (_, i) => {
-    const x = i & 7, y = i >> 3;
-    let v = 0;
-    for (let b = 0; b < 3; b++) v = v << 2 | ((x ^ y) >> b & 1) << 1 | y >> b & 1;
-    return (v + 0.5) / 64;
-  });
-  const order = (x, y) => ORDER[(y & 7) << 3 | x & 7];
+  const { calm, order } = Dots;
   const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-  const calm = matchMedia("(prefers-reduced-motion: reduce)");
   const phone = matchMedia("(max-width: 639px)");
 
   const portrait = document.getElementById("portrait"), face = portrait.firstElementChild;
   const range = document.getElementById("range"), land = range.querySelector(".land"), air = range.querySelector(".beam"), years = range.querySelector(".years");
   const reading = document.getElementById("reading");
+
+  /* ---- The rhythm: all the times, in ms ---- */
+
+  const TIME = {
+    burst: [3000, 4500], // how long it shoots, from and to
+    pause: [2400, 4000], // and how long it does not
+    stare: 7000,         // how long it looks at a mountain that a finger chose
+    reach: 170,          // from the glasses to the mountain
+    back: 110,
+    paint: 260,          // the mountain becomes red
+    think: 1800,         // the thought is built
+    forget: 350,
+    cheer: 1400,         // the hiker on the summit
+    topic: 360,          // from the mountains of a topic to those of another
+  };
+  const between = ([from, to]) => from + (to - from) * Math.random();
 
   /* ---- Colours, sizes, light ---- */
 
@@ -79,13 +87,18 @@
     commits: +card.dataset.commits,
   })).sort((a, b) => a.since < b.since ? -1 : a.since > b.since ? 1 : 0);
   const most = Math.max(...peaks.map(p => p.commits));
-  let chosen = peaks.find(p => p.commits === most), printed = 0, turned = 1; // how far the first drawing is, and the passage to another topic
-  let angle = 0, tilt = 0, left = false, spins = 0, edgeOn = 0; // how the head is turned, and when a turn shows its other side
-  let held = false, stare = 0, until = 0, next = 0, blinks = Infinity; // what it looks at, when it shoots and when it blinks
-  let living = false, moving = false, stale = false, shut = 0, before = 0;
-  let reach = 0, target = null, painted = 1, shaking = 0, sparks = []; // how far the wave is, where it goes, how red the mountain is and how much it shakes
-  let idea = 0, place = null, began = 0; // how far the thought is, where, and since when
+
+  // What changes, from 0 to 1 where it says how far something is
   let view, cells, hiker;
+  let chosen = peaks.find(p => p.commits === most);
+  let printed = 0, turned = 1;                                  // the first drawing, and the passage to another topic
+  let angle = 0, tilt = 0, left = false, spins = 0, edgeOn = 0; // the head, and where a turn shows its other side
+  let held = false, stare = 0;                                  // a pointer is on the range, or a finger was: until when
+  let until = 0, next = 0, blinks = Infinity, shut = 0;         // when it shoots, shoots again and blinks; its eyelids
+  let reach = 0, target = null, sparks = [];                    // the wave, and where it goes
+  let painted = 1, shaking = 0;                                 // the mountain that is hit
+  let idea = 0, place = null, began = 0;                        // the thought, where it is and since when
+  let living = false, moving = false, stale = false, before = 0;
 
   // The profile of a mountain: a peak with a broken line on both sides, always the same for the same mountain
   const rough = (x, seed) => Math.sin(x * 0.31 + seed) + 0.7 * Math.sin(x * 0.83 + 2 * seed) + 0.45 * Math.sin(x * 1.9 + 3 * seed);
@@ -217,75 +230,21 @@
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(sheet, 0, 0, cols * size, rows * size);
 
-    ctx.fillStyle = C.red;
-    ctx.beginPath();
-    const top = h - height(chosen, chosen.x);
-    ctx.moveTo(chosen.x, top - 9);
-    ctx.lineTo(chosen.x + 4.5, top - 1);
-    ctx.lineTo(chosen.x - 4.5, top - 1);
-    if (printed < 1) return;
-    if (hiker.flag !== chosen) ctx.fill();
-    drawHiker(ctx, size, Math.round(top / size));
+    if (printed === 1) drawSummit(ctx);
   }
 
-  // The hiker and the flag, one letter for each dot: r is red, o an eye
-  const HAT = ["...####..", ".########"];
-  const HEAD = ["..######.", "..###o#o#", "..######."];
-  const CLIMB = [["##.###...", "######...", "##.###...", "..#...#..", ".##...##."], ["##.###...", "######...", "##.###...", "...#.#...", "...#.##.."]];
-  const CHEER = [".#.###.#.", ".#######.", "...###...", "...#.#...", "..##.##.."];
-  const FLAGS = [["#rrr..", "#rrrrr", "#rrrr.", "#.....", "#.....", "#.....", "#.....", "#.....", "#....."], ["#rr.r.", "#rrrrr", "#.rrr.", "#.....", "#.....", "#.....", "#.....", "#.....", "#....."]];
-
-  function sprite(ctx, rows, x, y, size, mirrored, edges = [0]) {
-    const dots = rows.flatMap((row, j) => [...row].map((dot, i) => [dot, x + (mirrored ? row.length - 1 - i : i), y - rows.length + j]));
-    for (const edge of edges) for (const [dot, c, r] of dots) {
-      if (dot === ".") continue;
-      ctx.fillStyle = edge || dot === "o" ? C.bg : dot === "r" ? C.red : C.ink;
-      ctx.fillRect((c - edge) * size, (r - edge) * size, (1 + 2 * edge) * size, (1 + 2 * edge) * size);
+  // A red triangle, until the hiker brings the flag
+  function drawSummit(ctx) {
+    const { x } = chosen, top = view.h - height(chosen, x);
+    if (hiker.flag !== chosen) {
+      ctx.fillStyle = C.red;
+      ctx.beginPath();
+      ctx.moveTo(x, top - 9);
+      ctx.lineTo(x + 4.5, top - 1);
+      ctx.lineTo(x - 4.5, top - 1);
+      ctx.fill();
     }
-  }
-
-  function drawHiker(ctx, size, summit) {
-    const now = performance.now(), c = Math.round(hiker.x / size);
-    if (hiker.flag === chosen) { // it waves away from the hiker, and has a clear edge
-      const away = hiker.side > 0, wave = hiker.glad > now ? Math.floor(now / 160) % 2 : 0;
-      sprite(ctx, FLAGS[wave], Math.round(chosen.x / size) - (away ? 5 : 0), summit, size, away, [1, 0]);
-    }
-    const y = Math.round((hiker.y - hiker.jump) / size);
-    const glad = hiker.glad > now, step = hiker.going ? Math.floor(hiker.x / (3 * size)) & 1 : 1;
-    const body = [...HEAD, ...(glad ? CHEER : CLIMB[step])], x = clamp(c - 4, 0, cells.cols - 9);
-    const off = glad ? 2 + Math.round(4 * Math.abs(Math.sin(now / 200))) : Math.round(0.7 * hiker.jump / size); // the hat flies off
-    if (off > 1) sprite(ctx, HAT, x, y - body.length - off, size, hiker.side > 0);
-    sprite(ctx, off > 1 ? body : [...HAT, ...body], x, y, size, hiker.side > 0);
-  }
-
-  // Already on the summit of the chosen mountain
-  function settle() {
-    hiker = { x: chosen.x - 6 * cells.size, side: -1, flag: chosen, glad: 0, going: false, jump: 0 };
-    hiker.y = ground(hiker.x);
-  }
-
-  // He walks on the skyline, and comes down on the chosen mountain when there is a higher one behind
-  function ground(x) {
-    const near = clamp((50 - Math.abs(x - chosen.x)) / 30, 0, 1), sky = cells.sky[clamp(Math.round(x / cells.size), 0, cells.cols - 1)];
-    return sky + near * (view.h - height(chosen, x) - sky);
-  }
-
-  // He goes to the summit but, while it is being hit, he waits a little further down
-  function hike(now, dt, hit) {
-    const near = (hit ? 14 : 6) * cells.size, goal = clamp(chosen.x + hiker.side * near, 3 * cells.size, view.w - 3 * cells.size);
-    if (Math.abs(hiker.x - chosen.x) > 14 * cells.size) hiker.side = hiker.x < chosen.x ? -1 : 1;
-    const far = goal - hiker.x, step = clamp(Math.abs(far) * 0.5, 45, 230) * dt / 1000;
-    hiker.going = Math.abs(far) > 1;
-    hiker.x = hiker.going ? hiker.x + Math.sign(far) * Math.min(step, Math.abs(far)) : goal;
-    const fall = ground(hiker.x) - hiker.y, landed = Math.abs(fall) < 0.3;
-    hiker.y += landed ? fall : fall * (1 - Math.exp(-dt / 60));
-    if (!hiker.going && !hit && hiker.flag !== chosen) {
-      hiker.flag = chosen;
-      hiker.glad = now + 1400;
-    }
-    const scared = shaking > 0.3 && Math.abs(hiker.x - chosen.x) < 0.6 * chosen.half;
-    hiker.jump = scared ? 7 * cells.size * Math.abs(Math.sin(now / 110)) * shaking * 0.5 : 0;
-    return hiker.going || !landed || scared || hiker.glad > now || hiker.flag !== chosen;
+    drawHiker(ctx, Math.round(top / cells.size));
   }
 
   // A mountain hides what is behind it
@@ -320,6 +279,68 @@
     ctx.fill();
   }
 
+  /* ---- The hiker ---- */
+
+  // One letter for each dot: r is red, o an eye
+  const HAT = ["...####..", ".########"];
+  const HEAD = ["..######.", "..###o#o#", "..######."];
+  const CLIMB = [["##.###...", "######...", "##.###...", "..#...#..", ".##...##."], ["##.###...", "######...", "##.###...", "...#.#...", "...#.##.."]];
+  const CHEER = [".#.###.#.", ".#######.", "...###...", "...#.#...", "..##.##.."];
+  const FLAGS = [["#rrr..", "#rrrrr", "#rrrr.", "#.....", "#.....", "#.....", "#.....", "#.....", "#....."], ["#rr.r.", "#rrrrr", "#.rrr.", "#.....", "#.....", "#.....", "#.....", "#.....", "#....."]];
+
+  function sprite(ctx, rows, x, y, size, mirrored, edges = [0]) {
+    const dots = rows.flatMap((row, j) => [...row].map((dot, i) => [dot, x + (mirrored ? row.length - 1 - i : i), y - rows.length + j]));
+    for (const edge of edges) for (const [dot, c, r] of dots) {
+      if (dot === ".") continue;
+      ctx.fillStyle = edge || dot === "o" ? C.bg : dot === "r" ? C.red : C.ink;
+      ctx.fillRect((c - edge) * size, (r - edge) * size, (1 + 2 * edge) * size, (1 + 2 * edge) * size);
+    }
+  }
+
+  function drawHiker(ctx, summit) {
+    const { size } = cells, now = performance.now(), c = Math.round(hiker.x / size);
+    if (hiker.flag === chosen) { // it waves away from the hiker, and has a clear edge
+      const away = hiker.side > 0, wave = hiker.glad > now ? Math.floor(now / 160) % 2 : 0;
+      sprite(ctx, FLAGS[wave], Math.round(chosen.x / size) - (away ? 5 : 0), summit, size, away, [1, 0]);
+    }
+    const y = Math.round((hiker.y - hiker.jump) / size);
+    const glad = hiker.glad > now, step = hiker.going ? Math.floor(hiker.x / (3 * size)) & 1 : 1;
+    const body = [...HEAD, ...(glad ? CHEER : CLIMB[step])], x = clamp(c - 4, 0, cells.cols - 9);
+    const off = glad ? 2 + Math.round(4 * Math.abs(Math.sin(now / 200))) : Math.round(0.7 * hiker.jump / size); // the hat flies off
+    if (off > 1) sprite(ctx, HAT, x, y - body.length - off, size, hiker.side > 0);
+    sprite(ctx, off > 1 ? body : [...HAT, ...body], x, y, size, hiker.side > 0);
+  }
+
+  // Already on the summit
+  function settle() {
+    hiker = { x: chosen.x - 6 * cells.size, side: -1, flag: chosen, glad: 0, going: false, jump: 0 };
+    hiker.y = ground(hiker.x);
+  }
+
+  // The path is the skyline, and comes down on the chosen mountain when there is a higher one behind
+  function ground(x) {
+    const near = clamp((50 - Math.abs(x - chosen.x)) / 30, 0, 1), sky = cells.sky[clamp(Math.round(x / cells.size), 0, cells.cols - 1)];
+    return sky + near * (view.h - height(chosen, x) - sky);
+  }
+
+  // Towards the summit but, while it is being hit, only until a little further down. Says if there is still something to draw
+  function hike(now, dt, hit) {
+    const near = (hit ? 14 : 6) * cells.size, goal = clamp(chosen.x + hiker.side * near, 3 * cells.size, view.w - 3 * cells.size);
+    if (Math.abs(hiker.x - chosen.x) > 14 * cells.size) hiker.side = hiker.x < chosen.x ? -1 : 1;
+    const far = goal - hiker.x, step = clamp(Math.abs(far) * 0.5, 45, 230) * dt / 1000;
+    hiker.going = Math.abs(far) > 1;
+    hiker.x = hiker.going ? hiker.x + Math.sign(far) * Math.min(step, Math.abs(far)) : goal;
+    const fall = ground(hiker.x) - hiker.y, landed = Math.abs(fall) < 0.3;
+    hiker.y += landed ? fall : fall * (1 - Math.exp(-dt / 60));
+    if (!hiker.going && !hit && hiker.flag !== chosen) {
+      hiker.flag = chosen;
+      hiker.glad = now + TIME.cheer;
+    }
+    const scared = shaking > 0.3 && Math.abs(hiker.x - chosen.x) < 0.6 * chosen.half;
+    hiker.jump = scared ? 7 * cells.size * Math.abs(Math.sin(now / 110)) * shaking * 0.5 : 0;
+    return hiker.going || !landed || scared || hiker.glad > now || hiker.flag !== chosen;
+  }
+
   /* ---- The project under the pointer ---- */
 
   const number = n => n < 50 ? n : Math.floor(n / 10) * 10 + "+"; // the large ones keep growing
@@ -341,7 +362,7 @@
     if (calm.matches) settle();
     read();
     redraw();
-    shoot(held ? 4500 : 3000);
+    shoot(TIME.burst[held ? 1 : 0]);
   }
 
   const nearest = x => peaks.filter(shown).reduce((a, b) => !a || Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a, null);
@@ -357,8 +378,8 @@
     moveSun(e); // a tap does not move the pointer
     pick(e);
     if (finger) {
-      stare = performance.now() + 7000; // there is no pointer that stays there
-      shoot(4500);
+      stare = performance.now() + TIME.stare; // there is no pointer that stays there
+      shoot(TIME.burst[1]);
     }
   });
   land.addEventListener("pointermove", pick);
@@ -573,7 +594,7 @@
 
   // A burst for each mountain and then, while it goes on looking at it, others now and then. Between two of them it may blink
   function shoot(time) {
-    const pause = 2400 + 1600 * Math.random();
+    const pause = between(TIME.pause);
     until = performance.now() + time;
     next = until + pause;
     blinks = Math.random() < 0.75 ? until + pause * (0.35 + 0.25 * Math.random()) : Infinity;
@@ -590,64 +611,78 @@
     requestAnimationFrame(live);
   }
 
+  // Everything that moves goes on by dt, and is drawn if something is different. It stops when nothing is
   function live(now) {
-    const dt = clamp(now - before, 1, 50), ease = ms => 1 - Math.exp(-dt / ms), staring = held || now < stare;
-    if (staring && now > next) shoot(3000 + Math.random() * 1500);
-    const shooting = now < until && printed === 1, looking = staring || now < until + 350;
-    const blink = lids(now - blinks);
+    const dt = clamp(now - before, 1, 50), staring = held || now < stare, blink = lids(now - blinks);
     before = now;
-    const head = face.getBoundingClientRect(), box = land.getBoundingClientRect(), k = head.width / 460;
+    if (staring && now > next) shoot(between(TIME.burst));
+    const shooting = now < until && printed === 1, looking = staring || now < until + 350;
+    const head = face.getBoundingClientRect(), box = land.getBoundingClientRect();
     const goal = { x: chosen.x, y: view.h - chosen.h }; // on the range
-    const dx = goal.x - (head.left - box.left + 228 * k), dy = goal.y - (head.top - box.top + 215 * k);
 
-    if (!looking) left = false;
-    else if (Math.abs(dx) > 0.12 * head.width) left = dx < 0;
-    const turn = (2 * spins + (left ? 1 : 0)) * Math.PI, lean = looking ? clamp(Math.atan2(dy, Math.abs(dx)) * 45, -12, 38) : 0;
-    angle += (turn - angle) * ease(75);
-    tilt += (lean - tilt) * ease(90);
-    if (edgeOn && angle >= edgeOn) {
-      lines = !lines;
-      edgeOn = 0;
-    }
-    const still = Math.abs(turn - angle) < 0.01 && Math.abs(lean - tilt) < 0.2;
-    if (still) angle = turn, tilt = lean;
-
-    // The wave starts when the head is almost there, then follows from one summit to the next
-    if (reach === 0) target = goal;
-    if (shooting && Math.abs(turn - angle) < 0.5) reach = Math.min(1, reach + dt / 170);
-    if (!shooting) reach = Math.max(0, reach - dt / 110);
-    target = { x: target.x + (goal.x - target.x) * ease(45), y: target.y + (goal.y - target.y) * ease(45) };
-    const hit = reach === 1 && Math.hypot(goal.x - target.x, goal.y - target.y) < 8;
-    if (hit || !shooting) painted = Math.min(1, painted + dt / 260);
-    if (hit) for (let n = dt / 24 + Math.random(); n >= 1; n--) {
-      sparks.push({ x: goal.x, y: goal.y, vx: (Math.random() - 0.5) * 0.22, vy: -0.05 - Math.random() * 0.13, age: 0 });
-    }
+    const still = turnHead(dt, looking, goal, head, box);
+    const hit = sendWave(dt, shooting, goal);
+    if (hit || !shooting) painted = Math.min(1, painted + dt / TIME.paint);
     shaking = hit ? Math.min(1, shaking + dt / 200) : shaking < 0.03 ? 0 : shaking * Math.exp(-dt / 320);
     shake(shaking, now);
     const hiking = hike(now, dt, hit);
-    if (hit) {
-      if (!idea) place = findPlace(head, box), began = now;
-      idea = Math.min(1, idea + dt / 1800);
+    if (hit && !idea) {
+      place = findPlace(head, box);
+      began = now;
     }
-    if (!looking) idea = Math.max(0, idea - dt / 350);
-    sparks = sparks.filter(s => (s.age += dt) < 520);
-    for (const s of sparks) {
-      s.vy += 0.0005 * dt;
-      s.x += s.vx * dt;
-      s.y += s.vy * dt;
-    }
+    if (hit) idea = Math.min(1, idea + dt / TIME.think);
+    if (!looking) idea = Math.max(0, idea - dt / TIME.forget);
 
     const busy = shooting || !still || reach > 0 || painted < 1 || shaking > 0 || idea > 0 || hiking || sparks.length > 0;
     if (busy || moving || stale || blink !== shut) {
       shut = blink;
       drawRange();
       drawPortrait();
-      drawBeam(now, head, box);
+      drawAir(now, head, box);
     }
     moving = busy; // once more, for the last state
     stale = false;
     living = busy || moving || looking || shut > 0;
     if (living) requestAnimationFrame(live);
+  }
+
+  const ease = (dt, ms) => 1 - Math.exp(-dt / ms);
+
+  // Towards the mountain, or back to where it was. Says if it is there
+  function turnHead(dt, looking, goal, head, box) {
+    const k = head.width / 460, dx = goal.x - (head.left - box.left + 228 * k), dy = goal.y - (head.top - box.top + 215 * k);
+    if (!looking) left = false;
+    else if (Math.abs(dx) > 0.12 * head.width) left = dx < 0;
+    const turn = facing(), lean = looking ? clamp(Math.atan2(dy, Math.abs(dx)) * 45, -12, 38) : 0;
+    angle += (turn - angle) * ease(dt, 75);
+    tilt += (lean - tilt) * ease(dt, 90);
+    if (edgeOn && angle >= edgeOn) {
+      lines = !lines;
+      edgeOn = 0;
+    }
+    const still = Math.abs(turn - angle) < 0.01 && Math.abs(lean - tilt) < 0.2;
+    if (still) angle = turn, tilt = lean;
+    return still;
+  }
+  const facing = () => (2 * spins + (left ? 1 : 0)) * Math.PI;
+
+  // It leaves when the head is almost there, then follows from one summit to the next. Says if it hits
+  function sendWave(dt, shooting, goal) {
+    if (reach === 0) target = goal;
+    if (shooting && Math.abs(facing() - angle) < 0.5) reach = Math.min(1, reach + dt / TIME.reach);
+    if (!shooting) reach = Math.max(0, reach - dt / TIME.back);
+    target = { x: target.x + (goal.x - target.x) * ease(dt, 45), y: target.y + (goal.y - target.y) * ease(dt, 45) };
+    const hit = reach === 1 && Math.hypot(goal.x - target.x, goal.y - target.y) < 8;
+    if (hit) for (let n = dt / 24 + Math.random(); n >= 1; n--) {
+      sparks.push({ x: goal.x, y: goal.y, vx: (Math.random() - 0.5) * 0.22, vy: -0.05 - Math.random() * 0.13, age: 0 });
+    }
+    sparks = sparks.filter(s => (s.age += dt) < 520);
+    for (const s of sparks) {
+      s.vy += 0.0005 * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+    }
+    return hit;
   }
 
   /* ---- The thought ---- */
@@ -693,22 +728,30 @@
     }
   }
 
-  function drawBeam(now, head, box) {
+  /* ---- What is in the air: the thought, the wave, the sparks ---- */
+
+  function drawAir(now, head, box) {
     air.hidden = !reach && !sparks.length && !idea;
     if (air.hidden) return;
-    const up = box.top - head.top, size = dotSize(), k = head.width / 460, m = pose();
+    const up = box.top - head.top, size = dotSize();
     air.style.top = -up + "px";
     air.style.height = up + view.h + "px";
     const { ctx } = fit(air);
-    ctx.strokeStyle = ctx.fillStyle = C.red;
+    ctx.translate(0, up); // from here on, as on the range
+    if (idea) drawThought(ctx, now);
+    if (reach) drawWave(ctx, now, head, box);
+    ctx.fillStyle = C.red;
+    for (const s of sparks) ctx.fillRect(Math.round(s.x / size) * size, Math.round(s.y / size) * size, size, size);
+  }
+
+  // One from each lens
+  function drawWave(ctx, now, head, box) {
+    const k = head.width / 460, m = pose(), loud = (phone.matches ? 2.5 : 3.5) + 4 * chosen.h / view.h;
+    ctx.strokeStyle = C.red;
     ctx.lineWidth = 1.75;
     ctx.lineJoin = ctx.lineCap = "round";
-    ctx.translate(0, up);
-    if (idea) drawThought(ctx, now);
-    ctx.fillStyle = C.red;
-    const loud = (phone.matches ? 2.5 : 3.5) + 4 * chosen.h / view.h;
-    if (reach) for (const [ex, ey, phase] of [[297, 204, 0], [366, 238, Math.PI]]) {
-      const x = head.left - box.left + k * (m.a * ex + m.c * ey + m.e), y = -up + k * (m.b * ex + m.d * ey + m.f);
+    for (const [ex, ey, phase] of [[297, 204, 0], [366, 238, Math.PI]]) {
+      const x = head.left - box.left + k * (m.a * ex + m.c * ey + m.e), y = head.top - box.top + k * (m.b * ex + m.d * ey + m.f);
       const wx = target.x - x, wy = target.y - y, far = Math.hypot(wx, wy) || 1;
       ctx.beginPath();
       for (let s = 0; s <= far * reach; s += 1.5) {
@@ -717,7 +760,6 @@
       }
       ctx.stroke();
     }
-    for (const s of sparks) ctx.fillRect(Math.round(s.x / size) * size, Math.round(s.y / size) * size, size, size);
   }
 
   /* ---- When to draw ---- */
@@ -739,7 +781,7 @@
   function print() {
     const start = performance.now();
     const next = now => {
-      printed = calm.matches ? 1 : clamp((now - start) / 800, 0, 1);
+      printed = calm.matches ? 1 : clamp((now - start) / Dots.TOP, 0, 1);
       drawRange();
       drawPortrait();
       if (printed < 1) requestAnimationFrame(next);
@@ -754,7 +796,7 @@
     cancelAnimationFrame(turning);
     cells.before = cells.drawn;
     const next = now => {
-      turned = calm.matches || !cells.before ? 1 : clamp((now - start) / 360, 0, 1);
+      turned = calm.matches || !cells.before ? 1 : clamp((now - start) / TIME.topic, 0, 1);
       drawRange();
       if (turned < 1) turning = requestAnimationFrame(next);
     };
@@ -776,7 +818,7 @@
     if (!shown(chosen)) {
       chosen = depth()[0];
       idea = 0;
-      shoot(3000);
+      shoot(TIME.burst[0]);
     }
     fillCells();
     read();
