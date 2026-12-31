@@ -141,7 +141,7 @@
     const step = w / (peaks.length + YEAR_GAP * (first.length - 1));
     peaks.forEach((p, i) => {
       p.x = (i + 0.5 + YEAR_GAP * (first.filter(f => peaks.indexOf(f) <= i).length - 1)) * step;
-      p.h = (0.16 + 0.84 * Math.log(p.commits / 4) / Math.log(most / 4)) * (h - sky);
+      p.h = (0.16 + 0.84 * Math.log(Math.max(4, p.commits) / 4) / Math.log(most / 4)) * (h - sky);
       p.half = step * 0.8 + p.h * 0.5;
       p.seed = i * 1.7;
       trace(p);

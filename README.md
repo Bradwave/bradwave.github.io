@@ -17,7 +17,7 @@ Live at [bradwave.github.io](https://bradwave.github.io/) (or pre-filtered to in
 Copy a card in `index.html` and change:
 
 - `data-since`: the month of the first commit, which decides the place of the mountain;
-- `data-commits`: the number of commits, which decides its height;
+- `data-commits`: the number of commits, which decides its height. Any number will do: once a week a GitHub job writes the right one, from the repositories that the card links to (`tools/commits.mjs`);
 - `data-tags`: the filters in which it appears;
 - `data-thought` (optional): one of the names in `thoughts.js`. Without it, the card gets the drawing of its topic;
 - its description, here and in both languages of `main.js`.

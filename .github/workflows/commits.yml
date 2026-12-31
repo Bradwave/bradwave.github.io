@@ -1,0 +1,31 @@
+# Once a week the mountains grow: tools/commits.mjs writes the number of commits of each project in index.html
+name: Commit counts
+
+on:
+  schedule:
+    - cron: "17 4 * * 1" # on Monday, at 4:17 UTC
+  workflow_dispatch: # and whenever it is asked, from the Actions tab
+
+permissions:
+  contents: write
+  pages: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: node tools/commits.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+      - name: Publish, if something changed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Update the commit counts"
+          git push
+          # what a job pushes may not publish the site by itself
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds"
