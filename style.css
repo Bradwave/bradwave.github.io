@@ -1,4 +1,4 @@
-/* bradwave.github.io — uniform card index (no animations) */
+/* bradwave.github.io — portrait, range of projects and card index */
 
 @font-face {
   font-family: "Space Grotesk";
@@ -75,6 +75,7 @@
 
 html {
   -webkit-text-size-adjust: 100%;
+  overflow-y: scroll; /* a filter can make the page short: nothing moves sideways */
 }
 
 body {
@@ -261,51 +262,143 @@ button:focus-visible {
 
 /* Masthead */
 .masthead {
-  display: flex;
-  flex-direction: column;
-  gap: 0.9rem;
-  padding: 1.75rem 0 1.25rem;
-}
-
-@media (min-width: 640px) {
-  .masthead {
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 2rem;
-  }
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 1rem;
+  padding-top: 1.5rem;
 }
 
 .masthead h1 {
-  margin: 0 0 0.35rem;
-  font-size: clamp(1.65rem, 3.4vw, 2.25rem);
+  margin: 0 0 0.45rem;
+  font-size: clamp(1.65rem, 5vw, 2.75rem);
   font-weight: 700;
-  line-height: 1.1;
-  letter-spacing: -0.025em;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
   color: var(--ink);
 }
 
 .bio {
   margin: 0;
-  max-width: 34rem;
+  max-width: 32rem;
   color: var(--muted);
   font-size: 0.9rem;
+  text-wrap: pretty;
 }
 
 .meta-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem 1rem;
+  margin: 0.7rem 0 0;
   font-size: 0.75rem;
+}
+
+.portrait {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.portrait canvas {
+  display: block;
+  width: 13rem;
+  height: 13rem;
+}
+
+@media (max-width: 639px) {
+  .masthead {
+    align-items: start;
+    gap: 0.5rem;
+  }
+
+  .portrait canvas {
+    width: 7.5rem;
+    height: 7.5rem;
+  }
+}
+
+/* The range of projects */
+.range {
+  position: relative;
+  margin-top: 1rem;
+}
+
+.range canvas {
+  display: block;
+  width: 100%;
+  height: 11rem;
+  border-bottom: 1px solid var(--ink);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+
+.range-key {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
+  font-size: 0.7rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.years {
+  position: relative;
+  height: 1.5rem;
+  font-size: 0.7rem;
+  line-height: 1.6rem;
   color: var(--muted);
 }
 
-@media (min-width: 640px) {
-  .meta-links {
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 0.25rem;
-    flex-shrink: 0;
+.years span {
+  position: absolute;
+}
+
+.reading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  height: 2.6rem;
+  line-height: 2.2rem;
+  white-space: nowrap;
+}
+
+.reading b {
+  color: var(--ink);
+}
+
+.reading .facts {
+  font-size: 0.75rem;
+  color: var(--red);
+}
+
+.reading .about {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.83rem;
+  color: var(--muted);
+}
+
+@media (max-width: 639px) {
+  .range canvas {
+    height: 9rem;
+  }
+
+  .range-key {
+    max-width: 10rem;
+  }
+
+  .reading {
+    flex-wrap: wrap;
+    gap: 0 0.6rem;
+    height: 4rem;
+    line-height: 1.5rem;
+  }
+
+  .reading .about {
+    order: 1;
+    flex: 0 0 100%;
   }
 }
 
@@ -409,8 +502,45 @@ button:focus-visible {
   gap: 0.45rem;
 }
 
-.card:hover {
+.card.lit {
   border-color: var(--ink);
+}
+
+/* The whole card is its first link; the others stay above it */
+.card {
+  position: relative;
+}
+
+.cover::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.card a:not(.cover) {
+  position: relative;
+  z-index: 1;
+}
+
+.cover:focus-visible {
+  outline: 0;
+}
+
+.cover:focus-visible::after {
+  outline: 2px solid var(--red);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .card:hover {
+    border-color: var(--ink);
+  }
+
+  .card:hover:not(:has(a:not(.cover):hover)) .cover,
+  .reading:hover .arrow,
+  .reading:hover b {
+    color: var(--red);
+  }
 }
 
 .card-flagship {

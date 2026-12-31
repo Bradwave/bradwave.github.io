@@ -20,6 +20,9 @@ const STRINGS = {
     "sec.school": "Tools for school",
     "sec.personal": "Personal projects and experiments",
     "sec.academic": "Academic and university work",
+    "hero.portrait": "Another way to draw me",
+    "range.key": "A peak for each project: more commits, more altitude",
+    "range.commits": "commits",
     "item.matephis": "High-school maths and physics notes, exercises, interactive plots and diagrams; what I use day to day when teaching.",
     "item.labs": "Interactive 2D and WebXR maths and physics labs.",
     "item.freehandfourier": "Draw a closed curve and watch a Fourier series recreate it.",
@@ -78,6 +81,9 @@ const STRINGS = {
     "sec.school": "Strumenti per la scuola",
     "sec.personal": "Progetti personali ed esperimenti",
     "sec.academic": "Lavori accademici e universitari",
+    "hero.portrait": "Un altro modo di disegnarmi",
+    "range.key": "Una cima per ogni progetto: più commit, più quota",
+    "range.commits": "commit",
     "item.matephis": "Appunti, esercizi, grafici e diagrammi interattivi di matematica e fisica per le superiori; quello che uso ogni giorno a lezione.",
     "item.labs": "Laboratori interattivi 2D e WebXR di matematica e fisica.",
     "item.freehandfourier": "Disegna una curva chiusa e guarda la serie di Fourier ricostruirla.",
@@ -163,6 +169,7 @@ function syncThemeUI() {
   if (themeColorMeta) {
     themeColorMeta.setAttribute("content", dark ? "#111315" : "#FFFFFF");
   }
+  document.dispatchEvent(new Event("themechange"));
 }
 
 function applyTheme(theme, persist = false) {
@@ -218,6 +225,7 @@ function applyFilter(filter, updateUrl = false) {
     btn.setAttribute("aria-pressed", String(btn.dataset.filter === currentFilter));
   });
 
+  document.dispatchEvent(new Event("filterchange"));
   countEl.textContent = `${String(visibleEntries).padStart(2, "0")} ${STRINGS[currentLang]["count.suffix"]}`;
 
   if (updateUrl && window.history && window.history.replaceState) {

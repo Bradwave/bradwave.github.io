@@ -77,12 +77,18 @@
       <div>
         <h1>Matteo Bramardi</h1>
         <p class="bio" data-i18n="hero.bio">Maths and physics teacher and University of Turin collaborator. Online I go by bradwave, and I like to build educational web apps about maths and physics.</p>
+        <p class="meta-links mono"><a href="https://github.com/Bradwave" target="_blank" rel="noopener" class="link">github.com/Bradwave ↗</a></p>
       </div>
-
-      <div class="meta-links mono">
-        <a href="https://github.com/Bradwave" target="_blank" rel="noopener" class="link">github.com/Bradwave ↗</a>
-      </div>
+      <button type="button" id="portrait" class="portrait" data-i18n-title="hero.portrait" title="Another way to draw me" aria-label="Another way to draw me"><canvas></canvas></button>
     </section>
+
+    <!-- Every mountain is a project: see hero.js -->
+    <div id="range" class="range">
+      <p class="range-key mono" data-i18n="range.key">A peak for each project: more commits, more altitude</p>
+      <canvas aria-hidden="true"></canvas>
+      <div class="years mono tabular" aria-hidden="true"></div>
+    </div>
+    <a id="reading" class="reading" target="_blank" rel="noopener"><b></b><span class="facts mono tabular"></span><span class="about"></span><span class="arrow mono">↗</span></a>
 
     <div class="filterbar">
       <div class="filters" role="group" aria-label="Filter projects">
@@ -105,7 +111,7 @@
         </div>
 
         <div class="card-grid">
-          <article class="card card-flagship" data-entry data-tags="maths physics school">
+          <article class="card card-flagship" data-entry data-since="2025-09" data-commits="558" data-tags="maths physics school">
             <div>
               <div class="card-head">
                 <div class="card-id"><span class="name">matephis</span></div>
@@ -114,14 +120,14 @@
               <p class="desc" data-i18n="item.matephis">High-school maths and physics notes, exercises, interactive plots and diagrams; what I use day to day when teaching.</p>
             </div>
             <div class="card-foot mono">
-              <a href="https://matephis.com" target="_blank" rel="noopener" class="link link-strong"><span data-i18n="act.visit">visit</span> ↗</a>
+              <a href="https://matephis.com" target="_blank" rel="noopener" class="cover link link-strong"><span data-i18n="act.visit">visit</span> ↗</a>
               <a href="https://github.com/Bradwave/matephis" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub">
                 <svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg>
               </a>
             </div>
           </article>
 
-          <article class="card card-flagship" data-entry data-tags="tools maths physics school">
+          <article class="card card-flagship" data-entry data-since="2026-11" data-commits="157" data-tags="tools maths physics school">
             <div>
               <div class="card-head">
                 <div class="card-id"><span class="name">labs</span></div>
@@ -130,7 +136,7 @@
               <p class="desc" data-i18n="item.labs">Interactive 2D and WebXR maths and physics labs.</p>
             </div>
             <div class="card-foot mono">
-              <a href="https://labs.matephis.com" target="_blank" rel="noopener" class="link link-strong"><span data-i18n="act.open">open</span> ↗</a>
+              <a href="https://labs.matephis.com" target="_blank" rel="noopener" class="cover link link-strong"><span data-i18n="act.open">open</span> ↗</a>
               <a href="https://github.com/Bradwave/labs" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub">
                 <svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg>
               </a>
@@ -148,121 +154,121 @@
         <p class="sec-note" data-i18n="sec.preai_note">Older apps written by hand before I started using AI tools.</p>
 
         <div class="card-grid">
-          <article class="card" data-entry data-tags="tools maths">
+          <article class="card" data-entry data-since="2025-02" data-commits="9" data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">freehandfourier</span></div>
               <div class="actions mono">
-                <a href="https://freehandfourier.matephis.com" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://freehandfourier.matephis.com" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/freehandfourier" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.freehandfourier">Draw a closed curve and watch a Fourier series recreate it.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools physics">
+          <article class="card" data-entry data-since="2025-10" data-commits="6" data-tags="tools physics">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">inertia</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/inertia/" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://bradwave.github.io/inertia/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/inertia" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.inertia">Motion physics simulation and kinematics plotter.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools maths">
+          <article class="card" data-entry data-since="2025-02" data-commits="7" data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">complexp</span></div>
               <div class="actions mono">
-                <a href="https://complexp.matephis.com" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://complexp.matephis.com" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/complexp" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.complexp">Taylor expansion of the complex exponential function.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools maths">
+          <article class="card" data-entry data-since="2025-02" data-commits="12" data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">trigonopoly</span></div>
               <div class="actions mono">
-                <a href="https://trigonopoly.matephis.com" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://trigonopoly.matephis.com" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/trigonopoly" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.trigonopoly">Trigonometric polynomial representation with epicycles.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools physics">
+          <article class="card" data-entry data-since="2024-03" data-commits="12" data-tags="tools physics">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2024</span><span class="name">emwave</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/emwave/" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://bradwave.github.io/emwave/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/emwave" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.emwave">Electromagnetic wave radiated by an accelerating charge.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools physics">
+          <article class="card" data-entry data-since="2024-04" data-commits="5" data-tags="tools physics">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2024</span><span class="name">reactiontime</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/reactiontime/" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://bradwave.github.io/reactiontime/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/reactiontime" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.reactiontime">Minimal browser app to measure reaction times.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools maths">
+          <article class="card" data-entry data-since="2021-04" data-commits="27" data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2021</span><span class="name">juliaset</span></div>
               <div class="actions mono">
-                <a href="https://juliaset.matephis.com" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://juliaset.matephis.com" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/juliaset" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.juliaset">Julia and Mandelbrot set visualizer.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools maths">
+          <article class="card" data-entry data-since="2021-04" data-commits="9" data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2021</span><span class="name">chaosgame</span></div>
               <div class="actions mono">
-                <a href="https://chaosgame.matephis.com" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://chaosgame.matephis.com" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/chaosgame" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.chaosgame">Chaos game fractal generator.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools music">
+          <article class="card" data-entry data-since="2020-11" data-commits="10" data-tags="tools music">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2020</span><span class="name">PianoFreq</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/PianoFreq/" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://bradwave.github.io/PianoFreq/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/PianoFreq" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.pianofreq">Piano tuning app for comparing temperaments.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools maths">
+          <article class="card" data-entry data-since="2020-10" data-commits="5" data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2020</span><span class="name">KleinInt</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/KleinInt/" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://bradwave.github.io/KleinInt/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/KleinInt" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.kleinint">Klein's geometric interpretation of continued fractions.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools maths">
+          <article class="card" data-entry data-since="2020-10" data-commits="11" data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2020</span><span class="name">DiophEq</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/DiophEq/" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://bradwave.github.io/DiophEq/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/DiophEq" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
@@ -279,22 +285,22 @@
         </div>
 
         <div class="card-grid">
-          <article class="card" data-entry data-tags="tools maths">
+          <article class="card" data-entry data-since="2025-12" data-commits="94" data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">fourier-tools</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/fourier-tools/" target="_blank" rel="noopener" class="link"><span data-i18n="act.open">open</span> ↗</a>
+                <a href="https://bradwave.github.io/fourier-tools/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.open">open</span> ↗</a>
                 <a href="https://github.com/Bradwave/fourier-tools" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.fourier">Signal and Fourier analysis apps.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools physics">
+          <article class="card" data-entry data-since="2025-12" data-commits="40" data-tags="tools physics">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">motus</span></div>
               <div class="actions mono">
-                <a href="https://motus.matephis.com" target="_blank" rel="noopener" class="link"><span data-i18n="act.open">open</span> ↗</a>
+                <a href="https://motus.matephis.com" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.open">open</span> ↗</a>
                 <a href="https://github.com/Bradwave/motus" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
@@ -311,44 +317,44 @@
         </div>
 
         <div class="card-grid">
-          <article class="card" data-entry data-tags="school">
+          <article class="card" data-entry data-since="2026-10" data-commits="28" data-tags="school">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2026</span><span class="name">fancytests</span></div>
               <div class="actions mono">
                 <span class="tag">LaTeX</span>
-                <a href="https://github.com/Bradwave/fancytests" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
+                <a href="https://github.com/Bradwave/fancytests" target="_blank" rel="noopener" class="cover code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.fancytests">LaTeX package for writing school exams.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools school">
+          <article class="card" data-entry data-since="2026-10" data-commits="10" data-tags="tools school">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2026</span><span class="name">obfusca</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/obfusca/" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://bradwave.github.io/obfusca/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/obfusca" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.obfusca">Browser tool to redact student names from PDF exams.</p>
           </article>
 
-          <article class="card" data-entry data-tags="maths school">
+          <article class="card" data-entry data-since="2025-12" data-commits="21" data-tags="maths school">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">drawingfourier</span></div>
               <div class="actions mono">
-                <a href="https://drawingfourier.matephis.com" target="_blank" rel="noopener" class="link"><span data-i18n="act.open">open</span> ↗</a>
+                <a href="https://drawingfourier.matephis.com" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.open">open</span> ↗</a>
                 <a href="https://github.com/Bradwave/drawingfourier" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.drawingfourier">Step-by-step activities on drawing with Fourier series, in Desmos and p5.js (Italian).</p>
           </article>
 
-          <article class="card" data-entry data-tags="maths physics school">
+          <article class="card" data-entry data-since="2025-04" data-commits="25" data-tags="maths physics school">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">spaziotempo</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/spaziotempo/" target="_blank" rel="noopener" class="link"><span data-i18n="act.open">open</span> ↗</a>
+                <a href="https://bradwave.github.io/spaziotempo/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.open">open</span> ↗</a>
                 <a href="https://github.com/Bradwave/spaziotempo" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
@@ -365,22 +371,22 @@
         </div>
 
         <div class="card-grid">
-          <article class="card" data-entry data-tags="tools music">
+          <article class="card" data-entry data-since="2026-11" data-commits="18" data-tags="tools music">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2026</span><span class="name">music-lab</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/music-lab/" target="_blank" rel="noopener" class="link"><span data-i18n="act.open">open</span> ↗</a>
+                <a href="https://bradwave.github.io/music-lab/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.open">open</span> ↗</a>
                 <a href="https://github.com/Bradwave/music-lab" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.musiclab">Pixel-art Web Audio instruments and grooveboxes.</p>
           </article>
 
-          <article class="card" data-entry data-tags="">
+          <article class="card" data-entry data-since="2025-11" data-commits="37" data-tags="">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2025</span><span class="name">stuff</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/stuff/" target="_blank" rel="noopener" class="link"><span data-i18n="act.open">open</span> ↗</a>
+                <a href="https://bradwave.github.io/stuff/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.open">open</span> ↗</a>
                 <a href="https://github.com/Bradwave/stuff" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
@@ -397,18 +403,18 @@
         </div>
 
         <div class="card-grid">
-          <article class="card" data-entry data-tags="tools maths">
+          <article class="card" data-entry data-since="2026-07" data-commits="36" data-tags="tools maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2026</span><span class="name">dynagraph</span></div>
               <div class="actions mono">
-                <a href="https://dynagraph.matephis.com" target="_blank" rel="noopener" class="link"><span data-i18n="act.app">app</span> ↗</a>
+                <a href="https://dynagraph.matephis.com" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.app">app</span> ↗</a>
                 <a href="https://github.com/Bradwave/dynagraph" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.dynagraph">A dynagraph app made for the University of Turin.</p>
           </article>
 
-          <article class="card" data-entry data-tags="tools maths">
+          <article class="card" data-entry data-since="2022-05" data-commits="44" data-tags="tools maths">
             <div>
               <div class="card-head">
                 <div class="card-id"><span class="year mono tabular">2022</span><span class="name">masterthesis + gabor</span></div>
@@ -418,7 +424,7 @@
             <div class="card-foot mono">
               <div class="card-foot-links">
                 <span class="actions">
-                  <a href="https://bradwave.github.io/masterthesis/" target="_blank" rel="noopener" class="link"><span data-i18n="act.slides">slides</span> ↗</a>
+                  <a href="https://bradwave.github.io/masterthesis/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.slides">slides</span> ↗</a>
                   <a href="https://github.com/Bradwave/masterthesis" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
                 </span>
                 <span class="actions">
@@ -429,29 +435,29 @@
             </div>
           </article>
 
-          <article class="card" data-entry data-tags="maths">
+          <article class="card" data-entry data-since="2021-08" data-commits="24" data-tags="maths">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2021</span><span class="name">turingpattern</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/turingpattern/" target="_blank" rel="noopener" class="link"><span data-i18n="act.read">read</span> ↗</a>
+                <a href="https://bradwave.github.io/turingpattern/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.read">read</span> ↗</a>
                 <a href="https://github.com/Bradwave/turingpattern" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.turing">Interactive dissertation on Turing patterns and morphogenesis.</p>
           </article>
 
-          <article class="card" data-entry data-tags="maths music">
+          <article class="card" data-entry data-since="2020-11" data-commits="41" data-tags="maths music">
             <div class="card-head">
               <div class="card-id"><span class="year mono tabular">2021</span><span class="name">MuseFraction</span></div>
               <div class="actions mono">
-                <a href="https://bradwave.github.io/MuseFraction/" target="_blank" rel="noopener" class="link"><span data-i18n="act.slides">slides</span> ↗</a>
+                <a href="https://bradwave.github.io/MuseFraction/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.slides">slides</span> ↗</a>
                 <a href="https://github.com/Bradwave/MuseFraction" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
               </div>
             </div>
             <p class="desc" data-i18n="item.musefraction">Interactive exploration of music systems and tuning methods.</p>
           </article>
 
-          <article class="card" data-entry data-tags="maths">
+          <article class="card" data-entry data-since="2020-06" data-commits="62" data-tags="maths">
             <div>
               <div class="card-head">
                 <div class="card-id"><span class="year mono tabular">2020</span><span class="name">thesis + report</span></div>
@@ -461,7 +467,7 @@
             <div class="card-foot mono">
               <div class="card-foot-links">
                 <span class="actions">
-                  <a href="https://bradwave.github.io/thesis/" target="_blank" rel="noopener" class="link"><span data-i18n="act.slides">slides</span> ↗</a>
+                  <a href="https://bradwave.github.io/thesis/" target="_blank" rel="noopener" class="cover link"><span data-i18n="act.slides">slides</span> ↗</a>
                   <a href="https://github.com/Bradwave/thesis" target="_blank" rel="noopener" class="code-btn" data-i18n-title="act.code_title" title="Source on GitHub" aria-label="Source on GitHub"><svg width="15" height="15" aria-hidden="true"><use href="#ic-code"></use></svg></a>
                 </span>
                 <span class="actions">
@@ -485,5 +491,6 @@
   </div>
 
   <script src="main.js" defer></script>
+  <script src="hero.js" defer></script>
 </body>
 </html>

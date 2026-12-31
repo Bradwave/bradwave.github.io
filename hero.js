@@ -1,0 +1,379 @@
+// The top of the page: a portrait and a range of mountains, both in dots. The pointer is the sun.
+//
+//   Range      every mountain is a card of the page: its place is the order in which the projects were born, its height
+//              the number of commits (logarithmic). To update them: data-since and data-commits of the card in index.html
+//   Portrait   portrait.webp, in dots or, after a click, in contour lines
+
+(() => {
+  // In which order the 64 cells of a block of 8 × 8 get their ink: each as far as it can be from the ones before
+  const ORDER = Array.from({ length: 64 }, (_, i) => {
+    const x = i & 7, y = i >> 3;
+    let v = 0;
+    for (let b = 0; b < 3; b++) v = v << 2 | ((x ^ y) >> b & 1) << 1 | y >> b & 1;
+    return (v + 0.5) / 64;
+  });
+  const order = (x, y) => ORDER[(y & 7) << 3 | x & 7];
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const calm = matchMedia("(prefers-reduced-motion: reduce)");
+  const phone = matchMedia("(max-width: 639px)");
+
+  const portrait = document.getElementById("portrait"), face = portrait.firstElementChild;
+  const range = document.getElementById("range"), land = range.querySelector("canvas"), years = range.querySelector(".years");
+  const reading = document.getElementById("reading");
+
+  /* ---- Colours, sizes, light ---- */
+
+  let C = {};
+  function readColours() {
+    const css = getComputedStyle(document.documentElement);
+    for (const name of ["bg", "border", "muted", "text", "ink", "red"]) C[name] = css.getPropertyValue("--" + name).trim();
+    C.dark = isDarkActive();
+    C.dots = C.dark ? C.muted : C.ink;
+  }
+
+  function fit(canvas) {
+    const w = canvas.clientWidth, h = canvas.clientHeight, scale = devicePixelRatio || 1;
+    canvas.width = Math.round(w * scale);
+    canvas.height = Math.round(h * scale);
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+    return { ctx, w, h };
+  }
+
+  // Where the sun is on the page: at the pointer or, until it moves, where the hour says
+  let pointer = null;
+  function sunPlace() {
+    if (pointer) return pointer;
+    const box = land.getBoundingClientRect(), now = new Date(), hour = now.getHours() + now.getMinutes() / 60;
+    const day = C.dark ? ((hour + 6) % 24 - 1) / 12 : (hour - 6) / 13; // 0 rises, 1 sets
+    const t = clamp(day, 0.12, 0.88);
+    return { x: box.left + scrollX + t * box.width, y: box.top + scrollY + box.height * (0.62 - 0.5 * Math.sin(Math.PI * t)) };
+  }
+
+  /* ---- The range ---- */
+
+  const YEAR_GAP = 0.9; // between one year and the next, in mountains
+  const cards = [...document.querySelectorAll("[data-entry]")];
+  const peaks = cards.map(card => ({
+    card,
+    link: card.querySelector(".cover"),
+    name: card.querySelector(".name").textContent,
+    about: card.querySelector(".desc"),
+    since: card.dataset.since,
+    commits: +card.dataset.commits,
+  })).sort((a, b) => a.since < b.since ? -1 : a.since > b.since ? 1 : 0);
+  const most = Math.max(...peaks.map(p => p.commits));
+  let chosen = peaks.find(p => p.commits === most), printed = 0;
+  let view, cells;
+
+  // The profile of a mountain: a peak with a broken line on both sides, always the same for the same mountain
+  const rough = (x, seed) => Math.sin(x * 0.31 + seed) + 0.7 * Math.sin(x * 0.83 + 2 * seed) + 0.45 * Math.sin(x * 1.9 + 3 * seed);
+  function height(p, x) {
+    const far = Math.abs(x - p.x) / p.half;
+    return far >= 1 ? 0 : Math.max(0, p.h * (1 - far ** 0.88) + rough(x, p.seed) * p.h * 0.03 * Math.min(1, far * 5));
+  }
+
+  function shapeRange() {
+    view = fit(land);
+    const { w, h } = view, year = p => p.since.slice(0, 4);
+    const first = peaks.filter((p, i) => !i || year(peaks[i - 1]) !== year(p)); // of each year
+    const step = w / (peaks.length + YEAR_GAP * (first.length - 1));
+    peaks.forEach((p, i) => {
+      p.x = (i + 0.5 + YEAR_GAP * (first.filter(f => peaks.indexOf(f) <= i).length - 1)) * step;
+      p.h = (0.16 + 0.84 * Math.log(p.commits / 4) / Math.log(most / 4)) * (h - 22);
+      p.half = step * 0.8 + p.h * 0.5;
+      p.seed = i * 1.7;
+      p.line = [];
+      for (let x = Math.max(0, p.x - p.half); x < Math.min(w, p.x + p.half); x += 2.5) p.line.push([x, h - height(p, x)]);
+      p.line.push([p.x, h - p.h]);
+      p.line.sort((a, b) => a[0] - b[0]);
+    });
+
+    // Which mountain is seen in each cell, on which side of its crest, and how far down
+    const size = phone.matches ? 2 : 3, cols = Math.ceil(w / size), rows = Math.ceil(h / size);
+    cells = { size, cols, rows, owner: new Int8Array(cols * rows).fill(-1), left: new Uint8Array(cols * rows), low: new Float32Array(cols * rows) };
+    cells.sheet = Object.assign(document.createElement("canvas"), { width: cols, height: rows });
+    fillCells();
+
+    years.textContent = "";
+    for (const p of first) {
+      const label = years.appendChild(document.createElement("span"));
+      label.textContent = year(p).slice(phone.matches ? 2 : 0);
+      label.style.left = p.x - step / 2 + "px";
+    }
+  }
+
+  const shown = p => !p.card.hidden;
+  const depth = () => peaks.filter(shown).sort((a, b) => b.h - a.h); // the highest are the farthest
+
+  function fillCells() {
+    const { size, cols, rows, owner, left, low } = cells, { h } = view;
+    owner.fill(-1);
+    for (const p of depth()) {
+      const k = peaks.indexOf(p);
+      for (let c = Math.max(0, Math.floor((p.x - p.half) / size)); c < Math.min(cols, (p.x + p.half) / size); c++) {
+        const x = (c + 0.5) * size, top = h - height(p, x);
+        for (let r = Math.max(0, Math.ceil(top / size)); r < rows; r++) {
+          const i = r * cols + c, y = (r + 0.5) * size, down = y - (h - p.h);
+          owner[i] = k;
+          left[i] = x < p.x + down * (0.12 * Math.sin(p.seed * 2.3) + 0.09 * Math.sin(down * 0.13 + p.seed)) ? 1 : 0;
+          low[i] = down / p.h;
+        }
+      }
+    }
+  }
+
+  const rgb = colour => [1, 3, 5].map(i => parseInt(colour.slice(i, i + 2), 16));
+
+  function drawRange() {
+    const { ctx, w, h } = view, { size, cols, rows, owner, left, low, sheet } = cells;
+    const box = land.getBoundingClientRect(), sun = sunPlace(), x = sun.x - box.left - scrollX, y = sun.y - box.top - scrollY;
+    ctx.clearRect(0, 0, w, h);
+    drawSun(ctx, x, y);
+
+    for (const p of peaks.filter(p => !shown(p))) outline(ctx, p, C.border);
+    for (const p of depth()) outline(ctx, p, p === chosen ? C.red : C.ink, true);
+
+    // The two sides of each mountain: how much sun they get
+    const sides = peaks.map(p => {
+      const dx = x - p.x, dy = h - p.h * 0.6 - y, far = Math.hypot(dx, dy) || 1;
+      return [1, -1].map(side => clamp((0.72 * side * dx + 0.69 * dy) / far, 0, 1));
+    });
+    const image = sheet.getContext("2d").createImageData(cols, rows), d = image.data, dots = rgb(C.dots), red = rgb(C.red);
+    const front = printed * 1.4, k = peaks.indexOf(chosen);
+    for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
+      if (owner[i] < 0) continue;
+      const lit = sides[owner[i]][left[i]];
+      const tone = (C.dark ? 0.04 + 0.8 * lit : 0.8 - 0.78 * lit) * (1 - 0.8 * low[i]) * Math.min(1, (front - c / cols) / 0.4);
+      if (tone <= order(c, r)) continue;
+      d.set(owner[i] === k ? red : dots, 4 * i);
+      d[4 * i + 3] = 255;
+    }
+    sheet.getContext("2d").putImageData(image, 0, 0);
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sheet, 0, 0, cols * size, rows * size);
+
+    ctx.fillStyle = C.red;
+    ctx.beginPath();
+    ctx.moveTo(chosen.x, h - chosen.h - 9);
+    ctx.lineTo(chosen.x + 4.5, h - chosen.h - 1);
+    ctx.lineTo(chosen.x - 4.5, h - chosen.h - 1);
+    if (printed === 1) ctx.fill();
+  }
+
+  function outline(ctx, p, colour, solid) {
+    const seen = p.line.filter(([x]) => x <= printed * view.w), profile = new Path2D();
+    if (!seen.length) return;
+    for (const [x, y] of seen) profile.lineTo(x, y);
+    if (solid) {
+      const body = new Path2D(profile);
+      body.lineTo(seen.at(-1)[0], view.h);
+      body.lineTo(seen[0][0], view.h);
+      ctx.fillStyle = C.bg;
+      ctx.fill(body);
+    }
+    ctx.strokeStyle = colour;
+    ctx.lineWidth = 1.25;
+    ctx.lineJoin = "round";
+    ctx.stroke(profile);
+  }
+
+  // By day a disc, by night a crescent
+  function drawSun(ctx, x, y) {
+    const r = 9;
+    ctx.beginPath();
+    if (C.dark) {
+      ctx.arc(x, y, r, 0.35 * Math.PI, 1.65 * Math.PI);
+      ctx.arc(x + 0.62 * r, y, 0.92 * r, 1.42 * Math.PI, 0.58 * Math.PI, true);
+      ctx.fillStyle = C.ink;
+    } else {
+      ctx.arc(x, y, r, 0, 2 * Math.PI);
+      ctx.fillStyle = C.red;
+    }
+    ctx.fill();
+  }
+
+  /* ---- The project under the pointer ---- */
+
+  const number = n => n < 50 ? n : Math.floor(n / 10) * 10 + "+"; // the large ones keep growing
+  function read() {
+    const [name, facts, about] = reading.children;
+    const date = new Date(chosen.since + "-02").toLocaleDateString(currentLang, { month: "short", year: "numeric" });
+    reading.href = chosen.link.href;
+    name.textContent = chosen.name;
+    facts.textContent = `${date} · ${number(chosen.commits)} ${STRINGS[currentLang]["range.commits"]}`;
+    about.textContent = chosen.about.textContent;
+  }
+
+  function choose(p) {
+    if (!p || p === chosen) return;
+    chosen.card.classList.remove("lit");
+    chosen = p;
+    read();
+    redraw();
+  }
+
+  const nearest = x => peaks.filter(shown).reduce((a, b) => !a || Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a, null);
+  const pick = e => {
+    choose(nearest(e.clientX - land.getBoundingClientRect().left));
+    chosen.card.classList.add("lit");
+  };
+  let finger = false; // Safari does not say it in the click
+  land.addEventListener("pointerdown", e => {
+    finger = e.pointerType === "touch";
+    pick(e);
+  });
+  land.addEventListener("pointermove", pick);
+  land.addEventListener("pointerleave", () => chosen.card.classList.remove("lit"));
+  land.addEventListener("click", () => {
+    if (!finger) reading.click(); // a finger chooses; the line under the range opens
+  });
+  for (const p of peaks) {
+    p.card.addEventListener("pointerenter", () => choose(p));
+    p.card.addEventListener("focusin", () => choose(p));
+  }
+
+  /* ---- The portrait ---- */
+
+  const N = 230;
+  let lines = false, light, inside; // how light each point of the picture is, and whether it is part of the head
+
+  const picture = new Image();
+  picture.onload = () => {
+    const ctx = Object.assign(document.createElement("canvas"), { width: N, height: N }).getContext("2d");
+    ctx.drawImage(picture, 0, 0, N, N);
+    const d = ctx.getImageData(0, 0, N, N).data;
+    light = Float32Array.from({ length: N * N }, (_, i) => clamp((d[4 * i] / 255 - 0.1) / 0.68, 0, 1)); // more contrast
+    inside = Uint8Array.from({ length: N * N }, (_, i) => d[4 * i + 3] > 127);
+    redraw();
+  };
+  picture.src = "portrait.webp";
+
+  // The head as a ball in front of the sun: how light the picture is around the point u, v, or -1 outside the head
+  function shine() {
+    const box = face.getBoundingClientRect(), size = box.width, sun = sunPlace();
+    const x = (sun.x - scrollX - box.left - size / 2) / size, y = (sun.y - scrollY - box.top - size / 2) / size, z = 0.7;
+    const far = Math.hypot(x, y, z);
+    return (u, v) => {
+      const a = (u / N - 0.47) / 0.42, b = (v / N - 0.53) / 0.46, c = Math.sqrt(Math.max(0, 1 - a * a - b * b));
+      const sunny = Math.max(0, (a * x + b * y + c * z) / far), i = Math.floor(v) * N + Math.floor(u);
+      if (!inside[i]) return -1;
+      return C.dark ? light[i] * (0.4 + 0.55 * sunny) + 0.14 * sunny : clamp(light[i] * (0.66 + 0.5 * sunny), 0, 1);
+    };
+  }
+
+  function drawPortrait() {
+    if (!light) return;
+    const { ctx, w } = fit(face), at = shine(), front = printed * 1.4;
+    ctx.fillStyle = ctx.strokeStyle = C.dark ? C.text : C.ink;
+    if (!lines) {
+      const pixel = devicePixelRatio || 1, size = Math.round((phone.matches ? 1 : 1.5) * pixel) / pixel; // whole pixels
+      const n = Math.floor(w / size), k = N / n;
+      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+        const v = at((c + 0.5) * k, (r + 0.5) * k);
+        if (v < 0) continue;
+        const tone = (C.dark ? v : 1 - v) * Math.min(1, (front - c / n) / 0.4);
+        if (tone > order(c, r)) ctx.fillRect(c * size, r * size, size, size);
+      }
+    }
+    if (lines) drawContours(ctx, w, at, [-0.5, 0.12, 0.28, 0.44, 0.6, 0.76]);
+    else if (C.dark && printed === 1) drawContours(ctx, w, at, [-0.5]); // black hair on black
+    drawThought(ctx, w / 460);
+  }
+
+  // The lines where the light has a certain level, as the altitude on a map; the first is the edge of the head
+  function drawContours(ctx, w, at, levels) {
+    const step = 2, n = N / step, k = w / n;
+    const field = Float32Array.from({ length: n * n }, (_, i) => at((i % n) * step, Math.floor(i / n) * step));
+    levels.forEach((level, nth) => {
+      ctx.lineWidth = nth ? 0.7 : 1.2;
+      ctx.beginPath();
+      for (let r = 0; r < n - 1; r++) for (let c = 0; c < n - 1; c++) {
+        const i = r * n + c, q = [field[i], field[i + 1], field[i + n + 1], field[i + n]].map(v => v - level), p = [];
+        if (q[0] * q[1] < 0) p.push([c + q[0] / (q[0] - q[1]), r]);
+        if (q[1] * q[2] < 0) p.push([c + 1, r + q[1] / (q[1] - q[2])]);
+        if (q[2] * q[3] < 0) p.push([c + 1 - q[2] / (q[2] - q[3]), r + 1]);
+        if (q[3] * q[0] < 0) p.push([c, r + 1 - q[3] / (q[3] - q[0])]);
+        for (let j = 0; j + 1 < p.length; j += 2) {
+          ctx.moveTo(p[j][0] * k, p[j][1] * k);
+          ctx.lineTo(p[j + 1][0] * k, p[j + 1][1] * k);
+        }
+      }
+      ctx.stroke();
+    });
+  }
+
+  // The wave above the head, as in the original picture: as high as the mountain that is being looked at
+  function drawThought(ctx, k) {
+    const tall = 0.35 + 0.9 * chosen.h / view.h;
+    ctx.beginPath();
+    for (let x = 178; x <= 286; x += 1) {
+      const t = (x - 178) / 108;
+      ctx.lineTo(x * k, (38 - 21 * tall * Math.sin(Math.PI * t) ** 1.5 * Math.sin(t * 13 * Math.PI)) * k);
+    }
+    ctx.strokeStyle = C.red;
+    ctx.lineWidth = Math.max(1.5, 4 * k);
+    ctx.lineJoin = "round";
+    ctx.stroke();
+  }
+
+  portrait.addEventListener("click", () => {
+    lines = !lines;
+    redraw();
+  });
+
+  /* ---- When to draw ---- */
+
+  let waiting = false;
+  function redraw() {
+    if (waiting) return;
+    waiting = true;
+    requestAnimationFrame(() => {
+      waiting = false;
+      drawRange();
+      drawPortrait();
+    });
+  }
+
+  // From left to right, as the plots of the other sites
+  function print(time) {
+    const start = performance.now();
+    if (calm.matches) time = 0;
+    const next = now => {
+      printed = time ? clamp((now - start) / time, 0, 1) : 1;
+      drawRange();
+      drawPortrait();
+      if (printed < 1) requestAnimationFrame(next);
+    };
+    next(start);
+  }
+
+  addEventListener("pointermove", e => {
+    if (e.pointerType === "touch" && e.target !== land) return;
+    if (e.clientY > land.getBoundingClientRect().bottom) return;
+    pointer = { x: e.pageX, y: e.pageY };
+    redraw();
+  });
+
+  document.addEventListener("themechange", () => {
+    readColours();
+    read();
+    redraw();
+  });
+  document.addEventListener("filterchange", () => {
+    if (!shown(chosen)) chosen = depth()[0];
+    fillCells();
+    read();
+    print(420);
+  });
+  new ResizeObserver(() => {
+    if (view && view.w === land.clientWidth) return;
+    shapeRange();
+    redraw();
+  }).observe(land);
+
+  readColours();
+  shapeRange();
+  read();
+  print(800);
+})();
