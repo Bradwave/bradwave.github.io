@@ -21,7 +21,6 @@ const STRINGS = {
     "sec.personal": "Personal projects and experiments",
     "sec.academic": "Academic and university work",
     "hero.portrait": "Another way to draw me",
-    "range.key": "A peak for each project: more commits, more altitude",
     "range.commits": "commits",
     "item.matephis": "High-school maths and physics notes, exercises, interactive plots and diagrams; what I use day to day when teaching.",
     "item.labs": "Interactive 2D and WebXR maths and physics labs.",
@@ -56,7 +55,6 @@ const STRINGS = {
     "act.slides": "slides",
     "act.report": "report",
     "act.read": "read",
-    "count.suffix": "items",
     "theme.to_dark": "Switch to dark theme",
     "theme.to_light": "Switch to light theme"
   },
@@ -82,7 +80,6 @@ const STRINGS = {
     "sec.personal": "Progetti personali ed esperimenti",
     "sec.academic": "Lavori accademici e universitari",
     "hero.portrait": "Un altro modo di disegnarmi",
-    "range.key": "Una cima per ogni progetto: più commit, più quota",
     "range.commits": "commit",
     "item.matephis": "Appunti, esercizi, grafici e diagrammi interattivi di matematica e fisica per le superiori; quello che uso ogni giorno a lezione.",
     "item.labs": "Laboratori interattivi 2D e WebXR di matematica e fisica.",
@@ -117,7 +114,6 @@ const STRINGS = {
     "act.slides": "slide",
     "act.report": "relazione",
     "act.read": "leggi",
-    "count.suffix": "voci",
     "theme.to_dark": "Passa al tema scuro",
     "theme.to_light": "Passa al tema chiaro"
   }
@@ -127,7 +123,6 @@ const THEME_KEY = "bradwave-theme";
 const VALID_FILTERS = new Set(["all", "tools", "maths", "physics", "music", "school"]);
 const sections = Array.from(document.querySelectorAll("section[data-layer]"));
 const filterButtons = Array.from(document.querySelectorAll(".filter-btn"));
-const countEl = document.getElementById("visible-count");
 const themeBtn = document.getElementById("theme-toggle");
 const themeIcon = document.getElementById("theme-icon");
 const themeColorMeta = document.querySelector('meta[name="theme-color"]');
@@ -198,27 +193,14 @@ function setVisible(el, visible) {
 
 function applyFilter(filter, updateUrl = false) {
   currentFilter = VALID_FILTERS.has(filter) ? filter : "all";
-  let visibleEntries = 0;
 
   sections.forEach(sec => {
     const entries = Array.from(sec.querySelectorAll("[data-entry]"));
-    let secVisible = 0;
-
-    if (currentFilter === "all") {
-      entries.forEach(el => setVisible(el, true));
-      setVisible(sec, true);
-      secVisible = entries.length;
-    } else {
-      entries.forEach(el => {
-        const tags = (el.dataset.tags || "").split(/\s+/);
-        const show = tags.includes(currentFilter);
-        setVisible(el, show);
-        if (show) secVisible++;
-      });
-      setVisible(sec, secVisible > 0);
-    }
-
-    visibleEntries += secVisible;
+    entries.forEach(el => {
+      const tags = (el.dataset.tags || "").split(/\s+/);
+      setVisible(el, currentFilter === "all" || tags.includes(currentFilter));
+    });
+    setVisible(sec, currentFilter === "all" || entries.some(el => !el.hidden));
   });
 
   filterButtons.forEach(btn => {
@@ -226,7 +208,6 @@ function applyFilter(filter, updateUrl = false) {
   });
 
   document.dispatchEvent(new Event("filterchange"));
-  countEl.textContent = `${String(visibleEntries).padStart(2, "0")} ${STRINGS[currentLang]["count.suffix"]}`;
 
   if (updateUrl && window.history && window.history.replaceState) {
     const url = new URL(window.location.href);

@@ -75,7 +75,7 @@
     commits: +card.dataset.commits,
   })).sort((a, b) => a.since < b.since ? -1 : a.since > b.since ? 1 : 0);
   const most = Math.max(...peaks.map(p => p.commits));
-  let chosen = peaks.find(p => p.commits === most), printed = 0;
+  let chosen = peaks.find(p => p.commits === most), printed = 0, turned = 1; // how far the first drawing is, and the passage to another topic
   let view, cells;
 
   // The profile of a mountain: a peak with a broken line on both sides, always the same for the same mountain
@@ -167,6 +167,11 @@
       d.set(owner[i] === k ? red : dots, 4 * i);
       d[4 * i + 3] = 255;
     }
+    // From one topic to the next the dots change a few at a time, in their order
+    if (turned < 1) for (let r = 0, i = 0; r < rows; r++) for (let c = 0; c < cols; c++, i++) {
+      if (order(c, r) >= turned) d.set(cells.before.subarray(4 * i, 4 * i + 4), 4 * i);
+    }
+    cells.drawn = d;
     sheet.getContext("2d").putImageData(image, 0, 0);
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(sheet, 0, 0, cols * size, rows * size);
@@ -423,14 +428,27 @@
   }
 
   // From left to right, as the plots of the other sites
-  function print(time) {
+  function print() {
     const start = performance.now();
-    if (calm.matches) time = 0;
     const next = now => {
-      printed = time ? clamp((now - start) / time, 0, 1) : 1;
+      printed = calm.matches ? 1 : clamp((now - start) / 800, 0, 1);
       drawRange();
       drawPortrait();
       if (printed < 1) requestAnimationFrame(next);
+    };
+    next(start);
+  }
+
+  // Only the dots of the mountains change
+  let turning;
+  function turn() {
+    const start = performance.now();
+    cancelAnimationFrame(turning);
+    cells.before = cells.drawn;
+    const next = now => {
+      turned = calm.matches || !cells.before ? 1 : clamp((now - start) / 360, 0, 1);
+      drawRange();
+      if (turned < 1) turning = requestAnimationFrame(next);
     };
     next(start);
   }
@@ -450,7 +468,7 @@
     if (!shown(chosen)) chosen = depth()[0];
     fillCells();
     read();
-    print(420);
+    turn();
   });
   new ResizeObserver(() => {
     if (view && view.w === land.clientWidth) return;
@@ -461,5 +479,5 @@
   readColours();
   shapeRange();
   read();
-  print(800);
+  print();
 })();

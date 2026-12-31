@@ -101,9 +101,16 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
+  min-width: 2.5rem;
   min-height: 2.5rem;
-  border: 3px solid transparent;
+  border: 0 solid transparent;
+  border-inline-width: 3px;
   background: var(--thumb) padding-box;
+}
+
+/* From one end of what it scrolls to the other */
+::-webkit-scrollbar-thumb:horizontal {
+  border-width: 3px 0;
 }
 
 ::-webkit-scrollbar-thumb:hover,
@@ -357,16 +364,6 @@ button:focus-visible {
   touch-action: pan-y;
 }
 
-.range-key {
-  position: absolute;
-  top: 0;
-  left: 0;
-  margin: 0;
-  font-size: 0.7rem;
-  color: var(--muted);
-  pointer-events: none;
-}
-
 .years {
   position: relative;
   height: 1.5rem;
@@ -413,10 +410,6 @@ button:focus-visible {
     height: 12.5rem;
   }
 
-  .range-key {
-    max-width: 10rem;
-  }
-
   .reading {
     gap: 0 0.5rem;
     height: 5rem;
@@ -435,12 +428,7 @@ button:focus-visible {
 
 /* Filter bar */
 .filterbar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.6rem;
-  padding: 0 0 1rem;
+  padding-bottom: 1rem;
   border-bottom: 1px solid var(--border);
 }
 
@@ -449,7 +437,6 @@ button:focus-visible {
   align-items: center;
   gap: 0.35rem;
   overflow-x: auto;
-  max-width: 100%;
 }
 
 .filter-btn {
@@ -471,11 +458,6 @@ button:focus-visible {
   background-color: var(--red);
   border-color: var(--red);
   color: var(--on-red);
-}
-
-.count {
-  font-size: 0.75rem;
-  color: var(--muted);
 }
 
 /* Sections */
