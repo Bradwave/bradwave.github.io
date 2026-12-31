@@ -287,7 +287,6 @@
     ctx.fill(HAIR);
     const h = ctx.getImageData(0, 0, N, N).data;
     hair = inside.map((v, i) => v && h[4 * i + 3] > 127);
-    light = light.map((v, i) => hair[i] ? 0 : v);
     ctx.globalCompositeOperation = "destination-in";
     ctx.drawImage(picture, 0, 0, 460, 460);
     ctx.globalCompositeOperation = "source-in";
@@ -306,7 +305,8 @@
       const a = (u / N - 0.47) / 0.42, b = (v / N - 0.53) / 0.46, c = Math.sqrt(Math.max(0, 1 - a * a - b * b));
       const sunny = Math.max(0, (a * x + b * y + c * z) / far), i = Math.floor(v) * N + Math.floor(u);
       if (!inside[i]) return -1;
-      return C.dark ? light[i] * (0.4 + 0.55 * sunny) + 0.14 * sunny : clamp(light[i] * (0.66 + 0.5 * sunny), 0, 1);
+      if (hair[i]) return C.dark ? Math.max(0, 1.6 * light[i] - 0.08) : 0; // black, at night with some light on the strands
+      return C.dark ? Math.max(0, light[i] * (0.48 + 0.66 * sunny) + 0.17 * sunny - 0.36) : clamp(light[i] * (0.66 + 0.5 * sunny), 0, 1);
     };
   }
 
@@ -317,15 +317,18 @@
     ctx.strokeStyle = C.ink;
     const size = dotSize(), n = Math.floor(w / size), k = N / n;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      const u = (c + 0.5) * k, v = (r + 0.5) * k, black = hair[Math.floor(v) * N + Math.floor(u)];
-      const shade = black ? 1 : lines ? -1 : at(u, v);
-      if (shade < 0 || black && C.dark) continue; // at night the page is already as dark as the hair
-      const tone = (black || C.dark ? shade : 0.88 * (1 - shade)) * Math.min(1, (front - c / n) / 0.4);
+      const u = (c + 0.5) * k, v = (r + 0.5) * k, black = !C.dark && hair[Math.floor(v) * N + Math.floor(u)];
+      const shade = lines && !black ? -1 : at(u, v);
+      if (shade < 0) continue;
+      const tone = (black ? 1 : C.dark ? shade : 0.88 * (1 - shade)) * Math.min(1, (front - c / n) / 0.4);
       if (tone > order(c, r)) ctx.fillRect(c * size, r * size, size, size);
     }
     if (lines) {
       const step = 2, n = N / step;
-      const field = Float32Array.from({ length: n * n }, (_, i) => at((i % n) * step, Math.floor(i / n) * step));
+      const field = Float32Array.from({ length: n * n }, (_, i) => {
+        const u = (i % n) * step, v = Math.floor(i / n) * step;
+        return hair[v * N + u] ? 0 : at(u, v);
+      });
       for (const level of [0.28, 0.44, 0.6, 0.76]) drawPath(ctx, contour(field, n, level), w / n, 0.7);
     }
     if (printed === 1 && !C.dark) { // no gaps between the dots of the hair and its outline
@@ -336,7 +339,12 @@
     drawPath(ctx, edge, w / N, OUTLINE);
     const fine = phone.matches ? 0.75 : 1; // the head is smaller there
     drawPath(ctx, FEATURES, w / 460, OUTLINE * fine);
-    drawPath(ctx, GLASSES, w / 460, 6.5 * w / 460); // as thick as in the picture
+    const frame = 6.5 * w / 460; // as thick as in the picture
+    if (C.dark) { // dark too, with a light edge
+      drawPath(ctx, GLASSES, w / 460, frame + 1.5 * OUTLINE * fine);
+      ctx.strokeStyle = C.bg;
+    }
+    drawPath(ctx, GLASSES, w / 460, frame);
   }
 
   // Each value becomes the mean of those around it
