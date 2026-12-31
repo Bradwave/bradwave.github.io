@@ -94,6 +94,7 @@
   let printed = 0, turned = 1;                                  // the first drawing, and the passage to another topic
   let angle = 0, tilt = 0, left = false, spins = 0, edgeOn = 0; // the head, and where a turn shows its other side
   let held = false, stare = 0;                                  // a pointer is on the range, or a finger was: until when
+  let finger = false;                                           // Safari does not say it in the click
   let until = 0, next = 0, blinks = Infinity, shut = 0;         // when it shoots, shoots again and blinks; its eyelids
   let reach = 0, target = null, sparks = [];                    // the wave, and where it goes
   let painted = 1, shaking = 0;                                 // the mountain that is hit
@@ -189,8 +190,9 @@
   function drawRange() {
     const { ctx, w, h } = view, { size, cols, rows, owner, left, low, sheet } = cells;
     const box = land.getBoundingClientRect(), sun = sunPlace(), x = sun.x - box.left - scrollX, y = sun.y - box.top - scrollY;
+    const mouse = held && !finger;
     ctx.clearRect(0, 0, w, h);
-    drawSun(ctx, x, y);
+    drawSun(ctx, x, mouse ? Math.max(y, SUN) : y); // under the pointer it is whole, up to the edge
     if (light) { // it goes behind the head
       const head = face.getBoundingClientRect();
       ctx.save();
@@ -231,6 +233,17 @@
     ctx.drawImage(sheet, 0, 0, cols * size, rows * size);
 
     if (printed === 1) drawSummit(ctx);
+    if (mouse && peaks.some(p => height(p, x) > h - y)) drawLaser(ctx, x, y);
+  }
+
+  // Where the pointer is, when the sun is out of sight
+  function drawLaser(ctx, x, y) {
+    for (const [r, colour] of [[7.5, C.bg], [3.5, C.red]]) {
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, 2 * Math.PI);
+      ctx.fillStyle = colour;
+      ctx.fill();
+    }
   }
 
   // A red triangle, until the hiker brings the flag
@@ -264,8 +277,9 @@
   }
 
   // By day a disc, by night a crescent
+  const SUN = 9;
   function drawSun(ctx, x, y) {
-    const r = 9;
+    const r = SUN;
     if (y < r) return; // above the range there is only its light
     ctx.beginPath();
     if (C.dark) {
@@ -372,7 +386,6 @@
     chosen.card.classList.add("lit");
     wake();
   };
-  let finger = false; // Safari does not say it in the click
   land.addEventListener("pointerdown", e => {
     finger = e.pointerType === "touch";
     moveSun(e); // a tap does not move the pointer
@@ -382,10 +395,15 @@
       shoot(TIME.burst[1]);
     }
   });
-  land.addEventListener("pointermove", pick);
+  land.addEventListener("pointermove", e => {
+    pick(e);
+    const { left, right, bottom } = face.getBoundingClientRect(); // the head covers the sun: there, the usual pointer
+    land.style.cursor = e.clientX > left && e.clientX < right && e.clientY < bottom ? "pointer" : "";
+  });
   land.addEventListener("pointerleave", () => {
     chosen.card.classList.remove("lit");
     held = false;
+    redraw();
     if (!finger) until = Math.min(until, performance.now() + 400);
     wake();
   });
