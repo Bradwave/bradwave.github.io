@@ -57,6 +57,11 @@
     return { x: box.left + scrollX + t * box.width, y: box.top + scrollY + box.height * (0.62 - 0.5 * Math.sin(Math.PI * t)) };
   }
 
+  function moveSun(e) {
+    pointer = { x: e.pageX, y: e.pageY };
+    redraw();
+  }
+
   /* ---- The range ---- */
 
   const YEAR_GAP = 0.9; // between one year and the next, in mountains
@@ -234,6 +239,7 @@
   let finger = false; // Safari does not say it in the click
   land.addEventListener("pointerdown", e => {
     finger = e.pointerType === "touch";
+    moveSun(e); // a tap does not move the pointer
     pick(e);
   });
   land.addEventListener("pointermove", pick);
@@ -424,8 +430,7 @@
   addEventListener("pointermove", e => {
     if (e.pointerType === "touch" && e.target !== land) return;
     if (e.clientY > land.getBoundingClientRect().bottom) return;
-    pointer = { x: e.pageX, y: e.pageY };
-    redraw();
+    moveSun(e);
   });
 
   document.addEventListener("themechange", () => {
