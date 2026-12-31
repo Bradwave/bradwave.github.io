@@ -293,11 +293,27 @@ button:focus-visible {
 
 .portrait {
   /* The head comes up from behind the mountains */
-  margin: 0 2.5rem -9.9rem 0;
+  position: relative;
+  margin: 0 2.5rem -7.4rem 0;
   padding: 0;
   border: 0;
   background: none;
   cursor: pointer;
+}
+
+.portrait svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--red);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.portrait path {
+  vector-effect: non-scaling-stroke;
 }
 
 .portrait canvas {
@@ -315,7 +331,7 @@ button:focus-visible {
   .portrait {
     position: absolute;
     right: 0;
-    bottom: -6.6rem;
+    bottom: -7.2rem;
     margin: 0;
   }
 
@@ -394,7 +410,7 @@ button:focus-visible {
 
 @media (max-width: 639px) {
   .range canvas {
-    height: 9rem;
+    height: 10rem;
   }
 
   .range-key {

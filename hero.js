@@ -2,7 +2,7 @@
 //
 //   Range      every mountain is a card of the page: its place is the order in which the projects were born, its height
 //              the number of commits (logarithmic). To update them: data-since and data-commits of the card in index.html
-//   Portrait   portrait.webp, in dots or, after a click, in contour lines
+//   Portrait   portrait.webp, in dots or, after a click, in contour lines, on shoulders that are one more mountain
 
 (() => {
   // In which order the 64 cells of a block of 8 × 8 get their ink: each as far as it can be from the ones before
@@ -71,13 +71,20 @@
   })).sort((a, b) => a.since < b.since ? -1 : a.since > b.since ? 1 : 0);
   const most = Math.max(...peaks.map(p => p.commits));
   let chosen = peaks.find(p => p.commits === most), printed = 0;
-  let view, cells;
+  let view, cells, shoulders;
 
   // The profile of a mountain: a peak with a broken line on both sides, always the same for the same mountain
   const rough = (x, seed) => Math.sin(x * 0.31 + seed) + 0.7 * Math.sin(x * 0.83 + 2 * seed) + 0.45 * Math.sin(x * 1.9 + 3 * seed);
   function height(p, x) {
-    const far = Math.abs(x - p.x) / p.half;
+    const off = Math.abs(x - p.x), far = Math.max(0, off - p.neck) / (p.half - p.neck);
+    if (off < p.neck) return p.h - p.collar * (1 - off / p.neck);
     return far >= 1 ? 0 : Math.max(0, p.h * (1 - far ** 0.88) + rough(x, p.seed) * p.h * 0.03 * Math.min(1, far * 5));
+  }
+
+  function trace(p) {
+    p.line = [p.x - p.neck, p.x, p.x + p.neck].map(x => [x, view.h - height(p, x)]);
+    for (let x = Math.max(0, p.x - p.half); x < Math.min(view.w, p.x + p.half); x += 2.5) p.line.push([x, view.h - height(p, x)]);
+    p.line.sort((a, b) => a[0] - b[0]);
   }
 
   function shapeRange() {
@@ -89,12 +96,22 @@
       p.x = (i + 0.5 + YEAR_GAP * (first.filter(f => peaks.indexOf(f) <= i).length - 1)) * step;
       p.h = (0.16 + 0.84 * Math.log(p.commits / 4) / Math.log(most / 4)) * (h - 22);
       p.half = step * 0.8 + p.h * 0.5;
+      p.neck = 0;
       p.seed = i * 1.7;
-      p.line = [];
-      for (let x = Math.max(0, p.x - p.half); x < Math.min(w, p.x + p.half); x += 2.5) p.line.push([x, h - height(p, x)]);
-      p.line.push([p.x, h - p.h]);
-      p.line.sort((a, b) => a[0] - b[0]);
+      trace(p);
     });
+
+    // The head is a summit too: its shoulders are the farthest mountain, open at the neck
+    const head = face.getBoundingClientRect(), box = land.getBoundingClientRect(), wide = head.width;
+    shoulders = {
+      x: head.left - box.left + 0.49 * wide,
+      h: h - (head.top - box.top + 0.85 * wide),
+      half: 0.68 * wide,
+      neck: 0.172 * wide,
+      collar: 0.075 * wide, // how far down the neck goes
+      seed: 5,
+    };
+    trace(shoulders);
 
     // Which mountain is seen in each cell, on which side of its crest, and how far down
     const size = dotSize(), cols = Math.ceil(w / size), rows = Math.ceil(h / size);
@@ -116,8 +133,8 @@
   function fillCells() {
     const { size, cols, rows, owner, left, low } = cells, { h } = view;
     owner.fill(-1);
-    for (const p of depth()) {
-      const k = peaks.indexOf(p);
+    for (const p of [shoulders, ...depth(p => !shown(p)), ...depth()]) {
+      const k = p === shoulders ? peaks.length : shown(p) ? peaks.indexOf(p) : -1;
       for (let c = Math.max(0, Math.floor((p.x - p.half) / size)); c < Math.min(cols, (p.x + p.half) / size); c++) {
         const x = (c + 0.5) * size, top = h - height(p, x);
         for (let r = Math.max(0, Math.ceil(top / size)); r < rows; r++) {
@@ -144,11 +161,12 @@
       ctx.globalCompositeOperation = "source-over";
     }
 
+    outline(ctx, shoulders, C.ink);
     for (const p of depth(p => !shown(p))) outline(ctx, p, C.border);
     for (const p of depth()) outline(ctx, p, p === chosen ? C.red : C.ink);
 
     // The two sides of each mountain: how much sun they get
-    const sides = peaks.map(p => {
+    const sides = [...peaks, shoulders].map(p => {
       const dx = x - p.x, dy = h - p.h * 0.6 - y, far = Math.hypot(dx, dy) || 1;
       return [1, -1].map(side => clamp((0.72 * side * dx + 0.69 * dy) / far, 0, 1));
     });
@@ -249,6 +267,19 @@
   /* ---- The portrait ---- */
 
   const N = 230;
+  // Traced on the original picture, 460 × 460
+  const FEATURES = new Path2D(
+    "M340 160L322 143L313 154L309 128L280 122L262 112L222 106L200 118L209 130L206 146L198 152L194 174" + // hair
+    "M187 191L186 200L180 216L179 234L175 253L145 227" +
+    "C138 212 130 205 118 205C104 206 94 218 94 234C94 250 103 258 113 264C120 276 156 282 166 272C172 264 172 257 166 248" + // ear
+    "M110 220C120 211 134 216 143 228C132 232 126 238 125 248" +
+    "M277 190C286 181 299 183 308 195M285 197C283 205 289 212 294 206" + // eye
+    "M301 244C298 249 298 256 304 260L334 261L343 265L354 262M318 250C322 243 330 243 334 249M341 252L344 258" + // nose
+    "M286 289L302 293L322 293L339 302M283 316C296 325 318 326 332 320" + // mouth
+    "M173 282C177 306 186 322 200 328C236 342 272 343 303 361"); // jaw
+  const GLASSES = new Path2D(
+    "M188 189L232 175C250 164 285 162 305 177C320 188 329 200 326 211C321 231 311 238 300 237C281 233 270 216 267 200C265 185 266 179 256 174" +
+    "M326 210L342 217C355 207 370 209 379 223C385 233 388 241 391 241L355 250M391 241C383 252 375 262 368 266L350 262");
   let lines = false, light, inside, edge; // how light each point of the picture is, and whether it is part of the head
 
   const picture = new Image();
@@ -286,17 +317,19 @@
       for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
         const v = at((c + 0.5) * k, (r + 0.5) * k);
         if (v < 0) continue;
-        const tone = (C.dark ? v : 1 - v) * Math.min(1, (front - c / n) / 0.4);
+        const tone = (C.dark ? v : 0.88 * (1 - v)) * Math.min(1, (front - c / n) / 0.4);
         if (tone > order(c, r)) ctx.fillRect(c * size, r * size, size, size);
       }
     }
     if (lines) {
       const step = 2, n = N / step;
       const field = Float32Array.from({ length: n * n }, (_, i) => at((i % n) * step, Math.floor(i / n) * step));
-      for (const level of [0.12, 0.28, 0.44, 0.6, 0.76]) drawPath(ctx, contour(field, n, level), w / n, 0.7);
+      for (const level of [0.28, 0.44, 0.6, 0.76]) drawPath(ctx, contour(field, n, level), w / n, 0.7);
     }
     drawPath(ctx, edge, w / N, OUTLINE);
-    drawThought(ctx, w / 460);
+    const fine = phone.matches ? 0.75 : 1; // the head is smaller there
+    drawPath(ctx, FEATURES, w / 460, OUTLINE * fine);
+    drawPath(ctx, GLASSES, w / 460, OUTLINE * 1.6 * fine);
   }
 
   // Each value becomes the mean of those around it
@@ -330,24 +363,30 @@
     ctx.clip();
     ctx.scale(scale, scale);
     ctx.lineWidth = width / scale;
-    ctx.lineCap = "round";
+    ctx.lineCap = ctx.lineJoin = "round";
     ctx.stroke(path);
     ctx.restore();
   }
 
-  // The wave above the head, as in the original picture: as high as the mountain that is being looked at
-  function drawThought(ctx, k) {
-    const tall = 0.35 + 0.9 * chosen.h / view.h;
-    ctx.beginPath();
-    for (let x = 178; x <= 286; x += 1) {
-      const t = (x - 178) / 108;
-      ctx.lineTo(x * k, (38 - 21 * tall * Math.sin(Math.PI * t) ** 1.5 * Math.sin(t * 13 * Math.PI)) * k);
+  // The wave above the head, as in the original picture: it never stops, and it is as high as the mountain that is being
+  // looked at
+  const thought = portrait.querySelector("path");
+  let tall = 0.35, seen = true, thinking = false;
+  function think(now) {
+    const aim = 0.35 + 0.9 * chosen.h / view.h, points = [];
+    tall += (aim - tall) * (calm.matches ? 1 : 0.07);
+    for (let t = 0; t <= 1; t += 0.01) {
+      const packet = Math.sin(Math.PI * t) ** 1.5 * (0.85 + 0.15 * Math.sin(now / 700));
+      points.push(`${(178 + 108 * t).toFixed(1)} ${(38 - 21 * tall * packet * Math.sin(13 * Math.PI * t - now / 150)).toFixed(1)}`);
     }
-    ctx.strokeStyle = C.red;
-    ctx.lineWidth = Math.max(1.5, 4 * k);
-    ctx.lineJoin = "round";
-    ctx.stroke();
+    thought.setAttribute("d", "M" + points.join("L"));
+    thinking = seen && !calm.matches;
+    if (thinking) requestAnimationFrame(think);
   }
+  new IntersectionObserver(entries => {
+    seen = entries.at(-1).isIntersecting;
+    if (seen && !thinking) think(performance.now());
+  }).observe(portrait);
 
   portrait.addEventListener("click", () => {
     lines = !lines;
@@ -364,6 +403,7 @@
       waiting = false;
       drawRange();
       drawPortrait();
+      if (calm.matches) think(0);
     });
   }
 
