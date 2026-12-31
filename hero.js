@@ -228,32 +228,39 @@
     drawHiker(ctx, size, Math.round(top / size));
   }
 
-  // The hiker and the flag, one letter for each dot: r is red
-  const BODY = ["...##..", "...##..", ".rr#...", ".rr##..", ".rr#.#.", "...#..#"];
-  const WALK = [["..#.#.#", ".#..#.#", ".#...##"], ["...##.#", "...#..#", "...#..#"]].map(legs => [...BODY, ...legs]);
-  const CHEER = ["...##..", ".#.##.#", ".#.#..#", "..####.", "...#...", "...#...", "..#.#..", ".#...#.", ".#...#."];
+  // The hiker and the flag, one letter for each dot: r is red, o an eye
+  const HAT = ["...####..", ".########"];
+  const HEAD = ["..######.", "..###o#o#", "..######."];
+  const CLIMB = [["##.###...", "######...", "##.###...", "..#...#..", ".##...##."], ["##.###...", "######...", "##.###...", "...#.#...", "...#.##.."]];
+  const CHEER = [".#.###.#.", ".#######.", "...###...", "...#.#...", "..##.##.."];
   const FLAGS = [["#rrr..", "#rrrrr", "#rrrr.", "#.....", "#.....", "#.....", "#.....", "#.....", "#....."], ["#rr.r.", "#rrrrr", "#.rrr.", "#.....", "#.....", "#.....", "#.....", "#.....", "#....."]];
 
-  function sprite(ctx, rows, x, y, size, mirrored) {
+  function sprite(ctx, rows, x, y, size, mirrored, edges = [0]) {
     const dots = rows.flatMap((row, j) => [...row].map((dot, i) => [dot, x + (mirrored ? row.length - 1 - i : i), y - rows.length + j]));
-    for (const edge of [1, 0]) for (const [dot, c, r] of dots) { // first a clear edge, to be seen among the dots
+    for (const edge of edges) for (const [dot, c, r] of dots) {
       if (dot === ".") continue;
-      ctx.fillStyle = edge ? C.bg : dot === "r" ? C.red : C.ink;
+      ctx.fillStyle = edge || dot === "o" ? C.bg : dot === "r" ? C.red : C.ink;
       ctx.fillRect((c - edge) * size, (r - edge) * size, (1 + 2 * edge) * size, (1 + 2 * edge) * size);
     }
   }
 
   function drawHiker(ctx, size, summit) {
     const now = performance.now(), c = Math.round(hiker.x / size);
-    if (hiker.flag === chosen) sprite(ctx, FLAGS[hiker.glad > now ? Math.floor(now / 160) % 2 : 0], Math.round(chosen.x / size), summit, size);
+    if (hiker.flag === chosen) { // it waves away from the hiker, and has a clear edge
+      const away = hiker.side > 0, wave = hiker.glad > now ? Math.floor(now / 160) % 2 : 0;
+      sprite(ctx, FLAGS[wave], Math.round(chosen.x / size) - (away ? 5 : 0), summit, size, away, [1, 0]);
+    }
     const y = Math.round((hiker.y - hiker.jump) / size);
-    const pose = hiker.glad > now ? CHEER : WALK[hiker.going ? Math.floor(hiker.x / (2.5 * size)) & 1 : 1];
-    sprite(ctx, pose, clamp(c - 3, 0, cells.cols - 7), y, size, hiker.side > 0);
+    const glad = hiker.glad > now, step = hiker.going ? Math.floor(hiker.x / (3 * size)) & 1 : 1;
+    const body = [...HEAD, ...(glad ? CHEER : CLIMB[step])], x = clamp(c - 4, 0, cells.cols - 9);
+    const off = glad ? 2 + Math.round(4 * Math.abs(Math.sin(now / 200))) : Math.round(0.7 * hiker.jump / size); // the hat flies off
+    if (off > 1) sprite(ctx, HAT, x, y - body.length - off, size, hiker.side > 0);
+    sprite(ctx, off > 1 ? body : [...HAT, ...body], x, y, size, hiker.side > 0);
   }
 
   // Already on the summit of the chosen mountain
   function settle() {
-    hiker = { x: chosen.x - 5 * cells.size, side: -1, flag: chosen, glad: 0, going: false, jump: 0 };
+    hiker = { x: chosen.x - 6 * cells.size, side: -1, flag: chosen, glad: 0, going: false, jump: 0 };
     hiker.y = ground(hiker.x);
   }
 
@@ -265,19 +272,20 @@
 
   // He goes to the summit but, while it is being hit, he waits a little further down
   function hike(now, dt, hit) {
-    const near = (hit ? 14 : 5) * cells.size, goal = clamp(chosen.x + hiker.side * near, 3 * cells.size, view.w - 3 * cells.size);
+    const near = (hit ? 14 : 6) * cells.size, goal = clamp(chosen.x + hiker.side * near, 3 * cells.size, view.w - 3 * cells.size);
     if (Math.abs(hiker.x - chosen.x) > 14 * cells.size) hiker.side = hiker.x < chosen.x ? -1 : 1;
     const far = goal - hiker.x, step = clamp(Math.abs(far) * 0.5, 45, 230) * dt / 1000;
     hiker.going = Math.abs(far) > 1;
     hiker.x = hiker.going ? hiker.x + Math.sign(far) * Math.min(step, Math.abs(far)) : goal;
-    hiker.y += (ground(hiker.x) - hiker.y) * (1 - Math.exp(-dt / 60));
+    const fall = ground(hiker.x) - hiker.y, landed = Math.abs(fall) < 0.3;
+    hiker.y += landed ? fall : fall * (1 - Math.exp(-dt / 60));
     if (!hiker.going && !hit && hiker.flag !== chosen) {
       hiker.flag = chosen;
       hiker.glad = now + 1400;
     }
     const scared = shaking > 0.3 && Math.abs(hiker.x - chosen.x) < 0.6 * chosen.half;
     hiker.jump = scared ? 7 * cells.size * Math.abs(Math.sin(now / 110)) * shaking * 0.5 : 0;
-    return hiker.going || scared || hiker.glad > now || hiker.flag !== chosen;
+    return hiker.going || !landed || scared || hiker.glad > now || hiker.flag !== chosen;
   }
 
   // A mountain hides what is behind it

@@ -33,14 +33,33 @@ const THOUGHTS = {
     pcircle(pen, a, f(a), 0.11, true);
   },
 
-  // A cube that turns
-  cube(pen, t) {
-    const at = [0, 1, 2, 3, 4, 5, 6, 7].map(i => {
-      const x = i & 1 ? 1 : -1, y = i & 2 ? 1 : -1, z = i & 4 ? 1 : -1, c = Math.cos(0.8 * t), s = Math.sin(0.8 * t);
-      const depth = x * s + z * c, k = 2.1 / (4 - depth);
-      return [(x * c - z * s) * k, (0.92 * y - 0.35 * depth) * k];
-    });
-    for (let i = 0; i < 8; i++) for (const b of [1, 2, 4]) if (!(i & b)) pline(pen, [at[i], at[i | b]]);
+  // From one lab to the next: a ship around its planet, a pendulum, two carts that collide
+  labs(pen, t) {
+    const now = 1.6 * t, lab = Math.floor(t / 2.4) % 3;
+    if (lab === 0) {
+      const at = s => {
+        let e = s; // Kepler: the ship is faster near the planet
+        for (let i = 0; i < 6; i++) e = s + 0.6 * Math.sin(e);
+        return [1.35 * Math.cos(e) + 0.1, 0.85 * Math.sin(e)];
+      };
+      pcircle(pen, 0.91, 0, 0.24, true);
+      pcircle(pen, ...at(1.5 * now), 0.13, true);
+      pen.lineWidth *= 0.6;
+      pline(pen, Array.from({ length: 91 }, (_, i) => at(i * TAU / 90)));
+    } else if (lab === 1) {
+      const a = 0.85 * Math.cos(2 * now), x = 1.45 * Math.sin(a), y = 0.88 - 1.45 * Math.cos(a);
+      pline(pen, [[-0.5, 0.92], [0.5, 0.92]]);
+      pline(pen, [[0, 0.88], [x, y]]);
+      pcircle(pen, x, y, 0.19, true);
+    } else {
+      const apart = 0.3 + 0.85 * Math.abs(Math.cos(now));
+      pline(pen, [[-1.65, -0.6], [1.65, -0.6]]);
+      for (const side of [-1, 1]) {
+        const x = side * apart;
+        pen.fillRect(x - 0.28, -0.35, 0.56, side < 0 ? 0.6 : 0.35);
+        for (const wheel of [-0.16, 0.16]) pcircle(pen, x + wheel, -0.45, 0.09, true);
+      }
+    }
   },
 
   // Eight circles that draw a heart
@@ -113,6 +132,18 @@ const THOUGHTS = {
     pline(pen, [[-1.65, -0.87], [1.65, -0.87]]);
     pcircle(pen, ...at(now), 0.16, true);
     for (let s = Math.floor(now / 3) * 3; s < now; s += 0.1) pcircle(pen, ...at(s), 0.035, true);
+  },
+
+  // A point that is thrown up and down, glides to a stop, and leaves its y-t graph behind
+  inertia(pen, t) {
+    const stops = [-0.6, 0.65, 0.1, 0.8, -0.35, -0.7, 0.4], y = s => {
+      const n = Math.floor(s), from = stops[(n + 6) % 7];
+      return from + (stops[n % 7] - from) * (1 - Math.exp(-5 * (s - n)));
+    };
+    const now = 1.1 * t + 7;
+    pline(pen, [[-1.5, 0.92], [-1.5, -0.9], [1.6, -0.9]]);
+    pline(pen, Array.from({ length: 141 }, (_, i) => [-1.45 + 2.6 * i / 140, y(now - 2.6 * (1 - i / 140))]));
+    pcircle(pen, 1.15, y(now), 0.17, true);
   },
 
   clock(pen, t) {
