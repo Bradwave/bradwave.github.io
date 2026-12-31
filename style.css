@@ -36,6 +36,7 @@
   --red: #B01A00;
   --red-wash: #FFEDEA;
   --on-red: #FFFFFF;
+  --thumb: #A9ADB2;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -49,6 +50,7 @@
     --red: #FF523D;
     --red-wash: #3B130E;
     --on-red: #111315;
+    --thumb: #565C64;
   }
 }
 
@@ -62,6 +64,7 @@
   --red: #FF523D;
   --red-wash: #3B130E;
   --on-red: #111315;
+  --thumb: #565C64;
 }
 
 *,
@@ -83,6 +86,35 @@ body {
   font-size: 14px;
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Scrollbars: a thin square bar, no track */
+::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  min-height: 2.5rem;
+  border: 3px solid transparent;
+  background: var(--thumb) padding-box;
+}
+
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: var(--red);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--thumb) transparent;
+  }
 }
 
 ::selection {
@@ -510,6 +542,46 @@ button:focus-visible {
   display: block;
   flex-shrink: 0;
   color: var(--muted);
+}
+
+/* Fingers: larger buttons, and nothing stays lit after a tap */
+@media (pointer: coarse) {
+  a,
+  button {
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  .lang-btn {
+    min-width: 2rem;
+    min-height: 2.2rem;
+  }
+
+  .theme-btn,
+  .code-btn {
+    width: 2.2rem;
+    height: 2.2rem;
+  }
+
+  .filter-btn {
+    min-height: 2.2rem;
+    padding-inline: 0.75rem;
+  }
+
+  /* The strip is swiped: a bar would only take room under the buttons */
+  .filters {
+    scrollbar-width: none;
+  }
+
+  .filters::-webkit-scrollbar {
+    display: none;
+  }
+
+  .meta-links a,
+  .actions a,
+  .footer a {
+    padding-block: 0.4rem;
+  }
 }
 
 /* Visibility utilities last so they always override display: flex / grid */
