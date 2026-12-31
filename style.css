@@ -292,9 +292,10 @@ button:focus-visible {
 }
 
 .portrait {
-  /* The head comes up from behind the mountains */
+  /* In the sky, above the mountains */
   position: relative;
-  margin: 0 2.5rem -7.4rem 0;
+  z-index: 1;
+  margin: 0 0.5rem -2.5rem 0;
   padding: 0;
   border: 0;
   background: none;
@@ -318,8 +319,8 @@ button:focus-visible {
 
 .portrait canvas {
   display: block;
-  width: 16rem;
-  height: 16rem;
+  width: 13rem;
+  height: 13rem;
 }
 
 @media (max-width: 639px) {
@@ -331,20 +332,19 @@ button:focus-visible {
   .portrait {
     position: absolute;
     right: 0;
-    bottom: -7.2rem;
+    bottom: -5.9rem;
     margin: 0;
   }
 
   .portrait canvas {
-    width: 8.5rem;
-    height: 8.5rem;
+    width: 7.5rem;
+    height: 7.5rem;
   }
 }
 
 /* The range of projects */
 .range {
   position: relative;
-  z-index: 1;
   margin-top: 1rem;
 }
 
@@ -410,7 +410,7 @@ button:focus-visible {
 
 @media (max-width: 639px) {
   .range canvas {
-    height: 10rem;
+    height: 12.5rem;
   }
 
   .range-key {

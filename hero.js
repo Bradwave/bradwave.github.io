@@ -2,7 +2,7 @@
 //
 //   Range      every mountain is a card of the page: its place is the order in which the projects were born, its height
 //              the number of commits (logarithmic). To update them: data-since and data-commits of the card in index.html
-//   Portrait   portrait.webp, in dots or, after a click, in contour lines, on shoulders that are one more mountain
+//   Portrait   portrait.webp, in dots or, after a click, in contour lines
 
 (() => {
   // In which order the 64 cells of a block of 8 × 8 get their ink: each as far as it can be from the ones before
@@ -71,47 +71,30 @@
   })).sort((a, b) => a.since < b.since ? -1 : a.since > b.since ? 1 : 0);
   const most = Math.max(...peaks.map(p => p.commits));
   let chosen = peaks.find(p => p.commits === most), printed = 0;
-  let view, cells, shoulders;
+  let view, cells;
 
   // The profile of a mountain: a peak with a broken line on both sides, always the same for the same mountain
   const rough = (x, seed) => Math.sin(x * 0.31 + seed) + 0.7 * Math.sin(x * 0.83 + 2 * seed) + 0.45 * Math.sin(x * 1.9 + 3 * seed);
   function height(p, x) {
-    const off = Math.abs(x - p.x), far = Math.max(0, off - p.neck) / (p.half - p.neck);
-    if (off < p.neck) return p.h - p.collar * (1 - off / p.neck);
+    const far = Math.abs(x - p.x) / p.half;
     return far >= 1 ? 0 : Math.max(0, p.h * (1 - far ** 0.88) + rough(x, p.seed) * p.h * 0.03 * Math.min(1, far * 5));
-  }
-
-  function trace(p) {
-    p.line = [p.x - p.neck, p.x, p.x + p.neck].map(x => [x, view.h - height(p, x)]);
-    for (let x = Math.max(0, p.x - p.half); x < Math.min(view.w, p.x + p.half); x += 2.5) p.line.push([x, view.h - height(p, x)]);
-    p.line.sort((a, b) => a[0] - b[0]);
   }
 
   function shapeRange() {
     view = fit(land);
     const { w, h } = view, year = p => p.since.slice(0, 4);
     const first = peaks.filter((p, i) => !i || year(peaks[i - 1]) !== year(p)); // of each year
+    const sky = phone.matches ? 64 : 22; // on a phone the head is there
     const step = w / (peaks.length + YEAR_GAP * (first.length - 1));
     peaks.forEach((p, i) => {
       p.x = (i + 0.5 + YEAR_GAP * (first.filter(f => peaks.indexOf(f) <= i).length - 1)) * step;
-      p.h = (0.16 + 0.84 * Math.log(p.commits / 4) / Math.log(most / 4)) * (h - 22);
+      p.h = (0.16 + 0.84 * Math.log(p.commits / 4) / Math.log(most / 4)) * (h - sky);
       p.half = step * 0.8 + p.h * 0.5;
-      p.neck = 0;
       p.seed = i * 1.7;
-      trace(p);
+      p.line = [[p.x, h - p.h]];
+      for (let x = Math.max(0, p.x - p.half); x < Math.min(w, p.x + p.half); x += 2.5) p.line.push([x, h - height(p, x)]);
+      p.line.sort((a, b) => a[0] - b[0]);
     });
-
-    // The head is a summit too: its shoulders are the farthest mountain, open at the neck
-    const head = face.getBoundingClientRect(), box = land.getBoundingClientRect(), wide = head.width;
-    shoulders = {
-      x: head.left - box.left + 0.49 * wide,
-      h: h - (head.top - box.top + 0.85 * wide),
-      half: 0.68 * wide,
-      neck: 0.172 * wide,
-      collar: 0.075 * wide, // how far down the neck goes
-      seed: 5,
-    };
-    trace(shoulders);
 
     // Which mountain is seen in each cell, on which side of its crest, and how far down
     const size = dotSize(), cols = Math.ceil(w / size), rows = Math.ceil(h / size);
@@ -133,8 +116,8 @@
   function fillCells() {
     const { size, cols, rows, owner, left, low } = cells, { h } = view;
     owner.fill(-1);
-    for (const p of [shoulders, ...depth(p => !shown(p)), ...depth()]) {
-      const k = p === shoulders ? peaks.length : shown(p) ? peaks.indexOf(p) : -1;
+    for (const p of [...depth(p => !shown(p)), ...depth()]) {
+      const k = shown(p) ? peaks.indexOf(p) : -1;
       for (let c = Math.max(0, Math.floor((p.x - p.half) / size)); c < Math.min(cols, (p.x + p.half) / size); c++) {
         const x = (c + 0.5) * size, top = h - height(p, x);
         for (let r = Math.max(0, Math.ceil(top / size)); r < rows; r++) {
@@ -161,12 +144,11 @@
       ctx.globalCompositeOperation = "source-over";
     }
 
-    outline(ctx, shoulders, C.ink);
     for (const p of depth(p => !shown(p))) outline(ctx, p, C.border);
     for (const p of depth()) outline(ctx, p, p === chosen ? C.red : C.ink);
 
     // The two sides of each mountain: how much sun they get
-    const sides = [...peaks, shoulders].map(p => {
+    const sides = peaks.map(p => {
       const dx = x - p.x, dy = h - p.h * 0.6 - y, far = Math.hypot(dx, dy) || 1;
       return [1, -1].map(side => clamp((0.72 * side * dx + 0.69 * dy) / far, 0, 1));
     });
@@ -280,7 +262,12 @@
   const GLASSES = new Path2D(
     "M188 189L232 175C250 164 285 162 305 177C320 188 329 200 326 211C321 231 311 238 300 237C281 233 270 216 267 200C265 185 266 179 256 174" +
     "M326 210L342 217C355 207 370 209 379 223C385 233 388 241 391 241L355 250M391 241C383 252 375 262 368 266L350 262");
-  let lines = false, light, inside, edge; // how light each point of the picture is, and whether it is part of the head
+  // Down to the hairline and around the ear; outwards it goes past the head
+  const HAIR = new Path2D(
+    "M375 185L357 181L352 160L345 146L340 160L322 143L313 154L309 128L280 122L262 112L222 106L200 118L209 130L206 146L198 152L194 174" +
+    "L187 191L186 200L180 216L179 234L175 253L145 227C138 212 130 205 118 205C104 206 94 218 94 234C94 250 103 258 113 264" +
+    "L128 287L134 303L142 330L144 354L50 354V50H375Z");
+  let lines = false, light, inside, hair, wig, edge; // how light each point of the picture is, and what it is part of
 
   const picture = new Image();
   picture.onload = () => {
@@ -289,6 +276,16 @@
     const d = ctx.getImageData(0, 0, N, N).data;
     light = Float32Array.from({ length: N * N }, (_, i) => clamp((d[4 * i] / 255 - 0.1) / 0.68, 0, 1)); // more contrast
     inside = Uint8Array.from({ length: N * N }, (_, i) => d[4 * i + 3] > 127);
+    ctx.clearRect(0, 0, N, N);
+    ctx.scale(N / 460, N / 460);
+    ctx.fill(HAIR);
+    const h = ctx.getImageData(0, 0, N, N).data;
+    hair = inside.map((v, i) => v && h[4 * i + 3] > 127);
+    light = light.map((v, i) => hair[i] ? 0 : v);
+    ctx.globalCompositeOperation = "destination-in";
+    ctx.drawImage(picture, 0, 0, 460, 460);
+    ctx.globalCompositeOperation = "source-in";
+    wig = ctx; // the hair alone
     edge = contour(soften(Float32Array.from(inside)), N, 0.5);
     redraw();
   };
@@ -312,24 +309,28 @@
     const { ctx, w } = fit(face), at = shine(), front = printed * 1.4;
     ctx.fillStyle = C.dots;
     ctx.strokeStyle = C.ink;
-    if (!lines) {
-      const size = dotSize(), n = Math.floor(w / size), k = N / n;
-      for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-        const v = at((c + 0.5) * k, (r + 0.5) * k);
-        if (v < 0) continue;
-        const tone = (C.dark ? v : 0.88 * (1 - v)) * Math.min(1, (front - c / n) / 0.4);
-        if (tone > order(c, r)) ctx.fillRect(c * size, r * size, size, size);
-      }
+    const size = dotSize(), n = Math.floor(w / size), k = N / n;
+    for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
+      const u = (c + 0.5) * k, v = (r + 0.5) * k, black = hair[Math.floor(v) * N + Math.floor(u)];
+      const shade = black ? 1 : lines ? -1 : at(u, v);
+      if (shade < 0 || black && C.dark) continue; // at night the page is already as dark as the hair
+      const tone = (black || C.dark ? shade : 0.88 * (1 - shade)) * Math.min(1, (front - c / n) / 0.4);
+      if (tone > order(c, r)) ctx.fillRect(c * size, r * size, size, size);
     }
     if (lines) {
       const step = 2, n = N / step;
       const field = Float32Array.from({ length: n * n }, (_, i) => at((i % n) * step, Math.floor(i / n) * step));
       for (const level of [0.28, 0.44, 0.6, 0.76]) drawPath(ctx, contour(field, n, level), w / n, 0.7);
     }
+    if (printed === 1 && !C.dark) { // no gaps between the dots of the hair and its outline
+      wig.fillStyle = C.ink;
+      wig.fillRect(0, 0, 460, 460);
+      ctx.drawImage(wig.canvas, 0, 0, w, w);
+    }
     drawPath(ctx, edge, w / N, OUTLINE);
     const fine = phone.matches ? 0.75 : 1; // the head is smaller there
     drawPath(ctx, FEATURES, w / 460, OUTLINE * fine);
-    drawPath(ctx, GLASSES, w / 460, OUTLINE * 1.6 * fine);
+    drawPath(ctx, GLASSES, w / 460, 6.5 * w / 460); // as thick as in the picture
   }
 
   // Each value becomes the mean of those around it
