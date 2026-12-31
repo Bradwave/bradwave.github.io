@@ -2,7 +2,8 @@
 //
 //   Range      every mountain is a card of the page: its place is the order in which the projects were born, its height
 //              the number of commits (logarithmic). To update them: data-since and data-commits of the card in index.html
-//   Portrait   portrait.webp, in dots or, after a click, in contour lines
+//   Portrait   portrait.webp, in dots or, after a click, in contour lines. It turns to the chosen mountain and shoots its
+//              thought at it through the glasses
 
 (() => {
   // In which order the 64 cells of a block of 8 × 8 get their ink: each as far as it can be from the ones before
@@ -18,7 +19,7 @@
   const phone = matchMedia("(max-width: 639px)");
 
   const portrait = document.getElementById("portrait"), face = portrait.firstElementChild;
-  const range = document.getElementById("range"), land = range.querySelector("canvas"), years = range.querySelector(".years");
+  const range = document.getElementById("range"), land = range.querySelector(".land"), air = range.querySelector(".beam"), years = range.querySelector(".years");
   const reading = document.getElementById("reading");
 
   /* ---- Colours, sizes, light ---- */
@@ -76,6 +77,10 @@
   })).sort((a, b) => a.since < b.since ? -1 : a.since > b.since ? 1 : 0);
   const most = Math.max(...peaks.map(p => p.commits));
   let chosen = peaks.find(p => p.commits === most), printed = 0, turned = 1; // how far the first drawing is, and the passage to another topic
+  let angle = 0, tilt = 0, left = false, spins = 0, edgeOn = 0; // how the head is turned, and when a turn shows its other side
+  let held = false, stare = 0, until = 0, next = 0, blinks = []; // what it looks at, when it shoots and when it blinks
+  let living = false, moving = false, stale = false, shut = false, before = 0;
+  let reach = 0, target = null, painted = 1, sparks = []; // how far the wave is, where it goes, how red the mountain is
   let view, cells;
 
   // The profile of a mountain: a peak with a broken line on both sides, always the same for the same mountain
@@ -144,9 +149,14 @@
     drawSun(ctx, x, y);
     if (light) { // it goes behind the head
       const head = face.getBoundingClientRect();
+      ctx.save();
       ctx.globalCompositeOperation = "destination-out";
-      ctx.drawImage(picture, head.left - box.left, head.top - box.top, head.width, head.height);
-      ctx.globalCompositeOperation = "source-over";
+      ctx.translate(head.left - box.left, head.top - box.top);
+      ctx.scale(head.width / 460, head.width / 460);
+      const { a, b, c, d, e, f } = pose();
+      ctx.transform(a, b, c, d, e, f);
+      ctx.drawImage(picture, 0, 0, 460, 460);
+      ctx.restore();
     }
 
     for (const p of depth(p => !shown(p))) outline(ctx, p, C.border);
@@ -164,7 +174,7 @@
       const lit = sides[owner[i]][left[i]];
       const tone = (C.dark ? 0.04 + 0.8 * lit : 0.8 - 0.78 * lit) * (1 - 0.8 * low[i]) * Math.min(1, (front - c / cols) / 0.4);
       if (tone <= order(c, r)) continue;
-      d.set(owner[i] === k ? red : dots, 4 * i);
+      d.set(owner[i] === k && low[i] <= painted ? red : dots, 4 * i);
       d[4 * i + 3] = 255;
     }
     // From one topic to the next the dots change a few at a time, in their order
@@ -232,23 +242,35 @@
     if (!p || p === chosen) return;
     chosen.card.classList.remove("lit");
     chosen = p;
+    painted = calm.matches ? 1 : 0;
     read();
     redraw();
+    shoot();
   }
 
   const nearest = x => peaks.filter(shown).reduce((a, b) => !a || Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a, null);
   const pick = e => {
     choose(nearest(e.clientX - land.getBoundingClientRect().left));
     chosen.card.classList.add("lit");
+    held = true;
+    wake();
   };
   let finger = false; // Safari does not say it in the click
   land.addEventListener("pointerdown", e => {
     finger = e.pointerType === "touch";
     moveSun(e); // a tap does not move the pointer
     pick(e);
+    if (finger) {
+      stare = performance.now() + 4500; // there is no pointer that stays there
+      shoot();
+    }
   });
   land.addEventListener("pointermove", pick);
-  land.addEventListener("pointerleave", () => chosen.card.classList.remove("lit"));
+  land.addEventListener("pointerleave", () => {
+    chosen.card.classList.remove("lit");
+    held = false;
+    wake();
+  });
   land.addEventListener("click", () => {
     if (!finger) reading.click(); // a finger chooses; the line under the range opens
   });
@@ -278,6 +300,9 @@
     "M375 185L357 181L352 160L345 146L340 160L322 143L313 154L309 128L280 122L262 112L222 106L200 118L209 130L206 146L198 152L194 174" +
     "L187 191L186 200L180 216L179 234L175 253L145 227C138 212 130 205 118 205C104 206 94 218 94 234C94 250 103 258 113 264" +
     "L128 287L134 303L142 330L144 354L50 354V50H375Z");
+  const LENSES = new Path2D(
+    "M256 174C266 179 265 185 267 200C270 216 281 233 300 237C311 238 321 231 326 211C329 200 320 188 305 177C290 168 270 169 256 174Z" +
+    "M342 217C355 207 370 209 379 223C385 233 388 241 391 241C383 252 375 262 368 266L350 262L356 240Z");
   let lines = false, light, inside, hair, wig, edge; // how light each point of the picture is, and what it is part of
 
   const picture = new Image();
@@ -301,13 +326,15 @@
   };
   picture.src = "portrait.webp";
 
-  // The head as a ball in front of the sun: how light the picture is around the point u, v, or -1 outside the head
+  // The head as a ball in front of the sun: how light the point u, v of the picture is, or -1 outside the head, when it is
+  // drawn at the point s, t
   function shine() {
     const box = face.getBoundingClientRect(), size = box.width, sun = sunPlace();
     const x = (sun.x - scrollX - box.left - size / 2) / size, y = (sun.y - scrollY - box.top - size / 2) / size, z = 0.7;
     const far = Math.hypot(x, y, z);
-    return (u, v) => {
-      const a = (u / N - 0.47) / 0.42, b = (v / N - 0.53) / 0.46, c = Math.sqrt(Math.max(0, 1 - a * a - b * b));
+    return (u, v, s, t) => {
+      if (u < 0 || v < 0 || u >= N || v >= N) return -1;
+      const a = (s / N - 0.47) / 0.42, b = (t / N - 0.53) / 0.46, c = Math.sqrt(Math.max(0, 1 - a * a - b * b));
       const sunny = Math.max(0, (a * x + b * y + c * z) / far), i = Math.floor(v) * N + Math.floor(u);
       if (!inside[i]) return -1;
       if (hair[i]) return C.dark ? Math.max(0, 1.6 * light[i] - 0.08) : 0; // black, at night with some light on the strands
@@ -317,14 +344,17 @@
 
   function drawPortrait() {
     if (!light) return;
-    const { ctx, w } = fit(face), at = shine(), front = printed * 1.4;
+    const { ctx, w } = fit(face), at = shine(), front = printed * 1.4, now = pose(), back = now.inverse();
     ctx.fillStyle = C.dots;
     ctx.strokeStyle = C.ink;
     const size = dotSize(), n = Math.floor(w / size), k = N / n;
     for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) {
-      const u = (c + 0.5) * k, v = (r + 0.5) * k, black = !C.dark && hair[Math.floor(v) * N + Math.floor(u)];
-      const shade = lines && !black ? -1 : at(u, v);
+      const s = (c + 0.5) * k, t = (r + 0.5) * k; // on the page, and in the picture before it turned
+      const u = back.a * s + back.c * t + back.e / 2, v = back.b * s + back.d * t + back.f / 2;
+      const shade = at(u, v, s, t);
       if (shade < 0) continue;
+      const black = !C.dark && hair[Math.floor(v) * N + Math.floor(u)];
+      if (lines && !black) continue;
       const tone = (black ? 1 : C.dark ? shade : 0.88 * (1 - shade)) * Math.min(1, (front - c / n) / 0.4);
       if (tone > order(c, r)) ctx.fillRect(c * size, r * size, size, size);
     }
@@ -332,18 +362,31 @@
       const step = 2, n = N / step;
       const field = Float32Array.from({ length: n * n }, (_, i) => {
         const u = (i % n) * step, v = Math.floor(i / n) * step;
-        return hair[v * N + u] ? 0 : at(u, v);
+        const s = now.a * u + now.c * v + now.e / 2, t = now.b * u + now.d * v + now.f / 2;
+        return hair[v * N + u] ? 0 : at(u, v, s, t);
       });
       for (const level of [0.28, 0.44, 0.6, 0.76]) drawPath(ctx, contour(field, n, level), w / n, 0.7);
     }
     if (printed === 1 && !C.dark) { // no gaps between the dots of the hair and its outline
       wig.fillStyle = C.ink;
       wig.fillRect(0, 0, 460, 460);
-      ctx.drawImage(wig.canvas, 0, 0, w, w);
+      ctx.save();
+      ctx.scale(w / 460, w / 460);
+      ctx.transform(now.a, now.b, now.c, now.d, now.e, now.f);
+      ctx.drawImage(wig.canvas, 0, 0, 460, 460);
+      ctx.restore();
     }
     drawPath(ctx, edge, w / N, OUTLINE);
     const fine = phone.matches ? 0.75 : 1; // the head is smaller there
     drawPath(ctx, FEATURES, w / 460, OUTLINE * fine);
+    if (reach > 0 || shut) { // red when it shoots, dark when it blinks
+      ctx.save();
+      ctx.scale(w / 460, w / 460);
+      ctx.transform(now.a, now.b, now.c, now.d, now.e, now.f);
+      ctx.fillStyle = reach > 0 ? C.red : C.dark ? C.bg : C.ink;
+      ctx.fill(LENSES);
+      ctx.restore();
+    }
     const frame = 6.5 * w / 460; // as thick as in the picture
     if (C.dark) { // dark too, with a light edge
       drawPath(ctx, GLASSES, w / 460, frame + 1.5 * OUTLINE * fine);
@@ -381,10 +424,11 @@
     ctx.beginPath();
     ctx.rect(0, 0, printed * face.clientWidth, face.clientHeight);
     ctx.clip();
-    ctx.scale(scale, scale);
-    ctx.lineWidth = width / scale;
+    const turnedPath = new Path2D(), k = scale * 460 / face.clientWidth; // of the picture of 460 × 460
+    turnedPath.addPath(path, new DOMMatrix().scaleSelf(face.clientWidth / 460).multiplySelf(pose()).scaleSelf(k));
+    ctx.lineWidth = width;
     ctx.lineCap = ctx.lineJoin = "round";
-    ctx.stroke(path);
+    ctx.stroke(turnedPath);
     ctx.restore();
   }
 
@@ -393,7 +437,7 @@
   const thought = portrait.querySelector("path");
   let tall = 0.35, seen = true, thinking = false;
   function think(now) {
-    const aim = 0.35 + 0.9 * chosen.h / view.h, points = [];
+    const aim = reach > 0 ? 0 : 0.35 + 0.9 * chosen.h / view.h, points = []; // the thought leaves through the glasses
     tall += (aim - tall) * (calm.matches ? 1 : 0.07);
     for (let t = 0; t <= 1; t += 0.01) {
       const packet = Math.sin(Math.PI * t) ** 1.5 * (0.85 + 0.15 * Math.sin(now / 700));
@@ -408,19 +452,127 @@
     if (seen && !thinking) think(performance.now());
   }).observe(portrait);
 
+  // A whole turn, and it comes back in the other drawing
   portrait.addEventListener("click", () => {
-    lines = !lines;
-    redraw();
+    if (calm.matches || edgeOn) lines = !lines;
+    if (calm.matches) return redraw();
+    spins++;
+    edgeOn = (Math.floor(angle / Math.PI + 0.5) + 0.5) * Math.PI;
+    wake();
   });
+
+  /* ---- The head turns and shoots ---- */
+
+  // The head is a sheet of paper: it turns around its height and tilts towards what it looks at. In the coordinates of the
+  // picture, 460 × 460
+  function pose() {
+    const side = Math.cos(angle), thin = Math.abs(side) < 0.03 ? 0.03 : side;
+    return new DOMMatrix().translateSelf(228, 250).rotateSelf(tilt * side).scaleSelf(thin, 1).translateSelf(-228, -250);
+  }
+
+  // A burst for each mountain and then, while it goes on looking at it, others now and then, with a blink or two in between
+  function shoot(time = 850) {
+    const some = (from, to) => from + Math.random() * (to - from);
+    until = performance.now() + time;
+    blinks = [until + some(250, 500)];
+    if (Math.random() < 0.4) blinks.push(blinks[0] + 230);
+    next = until + some(1100, 2300);
+    wake();
+  }
+
+  function wake() {
+    if (living || calm.matches) return;
+    living = true;
+    before = performance.now();
+    requestAnimationFrame(live);
+  }
+
+  function live(now) {
+    const dt = clamp(now - before, 1, 50), ease = ms => 1 - Math.exp(-dt / ms), staring = held || now < stare;
+    if (staring && now > next) shoot(250 + Math.random() * 400);
+    const shooting = now < until && printed === 1, looking = staring || now < until + 350;
+    const blink = looking && blinks.some(t => now > t && now < t + 120);
+    before = now;
+    const head = face.getBoundingClientRect(), box = land.getBoundingClientRect(), k = head.width / 460;
+    const goal = { x: chosen.x, y: view.h - chosen.h }; // on the range
+    const dx = goal.x - (head.left - box.left + 228 * k), dy = goal.y - (head.top - box.top + 215 * k);
+
+    if (!looking) left = false;
+    else if (Math.abs(dx) > 0.12 * head.width) left = dx < 0;
+    const turn = (2 * spins + (left ? 1 : 0)) * Math.PI, lean = looking ? clamp(Math.atan2(dy, Math.abs(dx)) * 45, -12, 38) : 0;
+    angle += (turn - angle) * ease(75);
+    tilt += (lean - tilt) * ease(90);
+    if (edgeOn && angle >= edgeOn) {
+      lines = !lines;
+      edgeOn = 0;
+    }
+    const still = Math.abs(turn - angle) < 0.01 && Math.abs(lean - tilt) < 0.2;
+    if (still) angle = turn, tilt = lean;
+
+    // The wave starts when the head is almost there, then follows from one summit to the next
+    if (reach === 0) target = goal;
+    if (shooting && Math.abs(turn - angle) < 0.5) reach = Math.min(1, reach + dt / 170);
+    if (!shooting) reach = Math.max(0, reach - dt / 110);
+    target = { x: target.x + (goal.x - target.x) * ease(45), y: target.y + (goal.y - target.y) * ease(45) };
+    const hit = reach === 1 && Math.hypot(goal.x - target.x, goal.y - target.y) < 8;
+    if (hit || !shooting) painted = Math.min(1, painted + dt / 260);
+    if (hit) for (let n = dt / 24 + Math.random(); n >= 1; n--) {
+      sparks.push({ x: goal.x, y: goal.y, vx: (Math.random() - 0.5) * 0.22, vy: -0.05 - Math.random() * 0.13, age: 0 });
+    }
+    sparks = sparks.filter(s => (s.age += dt) < 520);
+    for (const s of sparks) {
+      s.vy += 0.0005 * dt;
+      s.x += s.vx * dt;
+      s.y += s.vy * dt;
+    }
+
+    const busy = shooting || !still || reach > 0 || painted < 1 || sparks.length > 0;
+    if (busy || moving || stale || blink !== shut) {
+      shut = blink;
+      drawRange();
+      drawPortrait();
+      drawBeam(now, head, box);
+    }
+    moving = busy; // once more, for the last state
+    stale = false;
+    living = busy || moving || looking || shut;
+    if (living) requestAnimationFrame(live);
+  }
+
+  function drawBeam(now, head, box) {
+    air.hidden = !reach && !sparks.length;
+    if (air.hidden) return;
+    const up = box.top - head.top, size = dotSize(), k = head.width / 460, m = pose();
+    air.style.top = -up + "px";
+    air.style.height = up + view.h + "px";
+    const { ctx } = fit(air);
+    ctx.strokeStyle = ctx.fillStyle = C.red;
+    ctx.lineWidth = 1.75;
+    ctx.lineJoin = ctx.lineCap = "round";
+    ctx.translate(0, up);
+    const loud = (phone.matches ? 2.5 : 3.5) + 4 * chosen.h / view.h;
+    if (reach) for (const [ex, ey, phase] of [[297, 204, 0], [366, 238, Math.PI]]) {
+      const x = head.left - box.left + k * (m.a * ex + m.c * ey + m.e), y = -up + k * (m.b * ex + m.d * ey + m.f);
+      const wx = target.x - x, wy = target.y - y, far = Math.hypot(wx, wy) || 1;
+      ctx.beginPath();
+      for (let s = 0; s <= far * reach; s += 1.5) {
+        const wave = loud * Math.min(1, s / 25, (far - s) / 25) * Math.sin(s / 4.2 - now / 45 + phase);
+        ctx.lineTo(x + (wx * s - wy * wave) / far, y + (wy * s + wx * wave) / far);
+      }
+      ctx.stroke();
+    }
+    for (const s of sparks) ctx.fillRect(Math.round(s.x / size) * size, Math.round(s.y / size) * size, size, size);
+  }
 
   /* ---- When to draw ---- */
 
   let waiting = false;
   function redraw() {
-    if (waiting) return;
+    stale = true;
+    if (waiting || living) return;
     waiting = true;
     requestAnimationFrame(() => {
-      waiting = false;
+      waiting = stale = false;
       drawRange();
       drawPortrait();
       if (calm.matches) think(0);
@@ -465,7 +617,10 @@
     redraw();
   });
   document.addEventListener("filterchange", () => {
-    if (!shown(chosen)) chosen = depth()[0];
+    if (!shown(chosen)) {
+      chosen = depth()[0];
+      shoot();
+    }
     fillCells();
     read();
     turn();
