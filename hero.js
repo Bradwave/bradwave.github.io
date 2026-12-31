@@ -88,6 +88,9 @@
   })).sort((a, b) => a.since < b.since ? -1 : a.since > b.since ? 1 : 0);
   const most = Math.max(...peaks.map(p => p.commits));
 
+  // As in the Alps, the highest summits have a cross, and a few of the others
+  [...peaks].sort((a, b) => b.commits - a.commits).forEach((p, i) => { p.cross = [0, 1, 2, 5, 9, 14].includes(i); });
+
   // What changes, from 0 to 1 where it says how far something is
   let view, cells, hiker;
   let chosen = peaks.find(p => p.commits === most);
@@ -206,7 +209,10 @@
     }
 
     for (const p of depth(p => !shown(p))) outline(ctx, p, C.border);
-    for (const p of depth()) outline(ctx, p, p === chosen ? C.red : C.ink);
+    for (const p of depth()) {
+      outline(ctx, p, p === chosen ? C.red : C.ink);
+      if (p.cross) drawCross(ctx, p); // what is nearer hides it
+    }
 
     // The two sides of each mountain: how much sun they get
     const sides = peaks.map(p => {
@@ -246,10 +252,17 @@
     }
   }
 
-  // A red triangle, until the hiker brings the flag
+  const CROSS = ["..#..", "..#..", "#####", "..#..", "..#..", "..#..", "..#.."];
+  function drawCross(ctx, p) {
+    if (p.x > printed * view.w) return;
+    const { size } = cells, rows = p === chosen ? CROSS.map(row => row.replaceAll("#", "r")) : CROSS;
+    sprite(ctx, rows, Math.round(p.x / size) - 2, Math.round((view.h - height(p, p.x)) / size), size, false);
+  }
+
+  // A red triangle, until the hiker brings the flag. Where there is a cross, it is the cross that turns red
   function drawSummit(ctx) {
     const { x } = chosen, top = view.h - height(chosen, x);
-    if (hiker.flag !== chosen) {
+    if (hiker.flag !== chosen && !chosen.cross) {
       ctx.fillStyle = C.red;
       ctx.beginPath();
       ctx.moveTo(x, top - 9);
@@ -296,14 +309,15 @@
   /* ---- The hiker ---- */
 
   // One letter for each dot: r is red, o an eye
-  const HAT = ["...####..", ".########"];
-  const HEAD = ["..######.", "..###o#o#", "..######."];
+  const CAP = ["...####....", "..######...", "..#########"]; // the visor goes beyond the nose
+  const HEAD = ["..###o#o#", "..######."];
+  const CROWN = "..######.", WIDE = 9; // the body, in dots
   const CLIMB = [["##.###...", "######...", "##.###...", "..#...#..", ".##...##."], ["##.###...", "######...", "##.###...", "...#.#...", "...#.##.."]];
   const CHEER = [".#.###.#.", ".#######.", "...###...", "...#.#...", "..##.##.."];
   const FLAGS = [["#rrr..", "#rrrrr", "#rrrr.", "#.....", "#.....", "#.....", "#.....", "#.....", "#....."], ["#rr.r.", "#rrrrr", "#.rrr.", "#.....", "#.....", "#.....", "#.....", "#.....", "#....."]];
 
-  function sprite(ctx, rows, x, y, size, mirrored, edges = [0]) {
-    const dots = rows.flatMap((row, j) => [...row].map((dot, i) => [dot, x + (mirrored ? row.length - 1 - i : i), y - rows.length + j]));
+  function sprite(ctx, rows, x, y, size, mirrored, edges = [0], wide = rows[0].length) {
+    const dots = rows.flatMap((row, j) => [...row].map((dot, i) => [dot, x + (mirrored ? wide - 1 - i : i), y - rows.length + j]));
     for (const edge of edges) for (const [dot, c, r] of dots) {
       if (dot === ".") continue;
       ctx.fillStyle = edge || dot === "o" ? C.bg : dot === "r" ? C.red : C.ink;
@@ -313,16 +327,16 @@
 
   function drawHiker(ctx, summit) {
     const { size } = cells, now = performance.now(), c = Math.round(hiker.x / size);
-    if (hiker.flag === chosen) { // it waves away from the hiker, and has a clear edge
+    if (hiker.flag === chosen && !chosen.cross) { // it waves away from the hiker, and has a clear edge
       const away = hiker.side > 0, wave = hiker.glad > now ? Math.floor(now / 160) % 2 : 0;
       sprite(ctx, FLAGS[wave], Math.round(chosen.x / size) - (away ? 5 : 0), summit, size, away, [1, 0]);
     }
     const y = Math.round((hiker.y - hiker.jump) / size);
     const glad = hiker.glad > now, step = hiker.going ? Math.floor(hiker.x / (3 * size)) & 1 : 1;
-    const body = [...HEAD, ...(glad ? CHEER : CLIMB[step])], x = clamp(c - 4, 0, cells.cols - 9);
-    const off = glad ? 2 + Math.round(4 * Math.abs(Math.sin(now / 200))) : Math.round(0.7 * hiker.jump / size); // the hat flies off
-    if (off > 1) sprite(ctx, HAT, x, y - body.length - off, size, hiker.side > 0);
-    sprite(ctx, off > 1 ? body : [...HAT, ...body], x, y, size, hiker.side > 0);
+    const body = [...HEAD, ...(glad ? CHEER : CLIMB[step])], x = clamp(c - 4, 0, cells.cols - WIDE);
+    const off = glad ? 2 + Math.round(4 * Math.abs(Math.sin(now / 200))) : Math.round(0.7 * hiker.jump / size); // the cap flies off
+    if (off > 1) sprite(ctx, CAP, x, y - body.length - off, size, hiker.side > 0, [0], WIDE);
+    sprite(ctx, off > 1 ? [CROWN, ...body] : [...CAP, ...body], x, y, size, hiker.side > 0, [0], WIDE);
   }
 
   // Already on the summit
