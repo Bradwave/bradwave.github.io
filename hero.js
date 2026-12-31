@@ -78,16 +78,42 @@
   const most = Math.max(...peaks.map(p => p.commits));
   let chosen = peaks.find(p => p.commits === most), printed = 0, turned = 1; // how far the first drawing is, and the passage to another topic
   let angle = 0, tilt = 0, left = false, spins = 0, edgeOn = 0; // how the head is turned, and when a turn shows its other side
-  let held = false, stare = 0, until = 0, next = 0, blinks = []; // what it looks at, when it shoots and when it blinks
-  let living = false, moving = false, stale = false, shut = false, before = 0;
-  let reach = 0, target = null, painted = 1, sparks = []; // how far the wave is, where it goes, how red the mountain is
+  let held = false, stare = 0, until = 0, next = 0, blinks = Infinity; // what it looks at, when it shoots and when it blinks
+  let living = false, moving = false, stale = false, shut = 0, before = 0;
+  let reach = 0, target = null, painted = 1, shaking = 0, sparks = []; // how far the wave is, where it goes, how red the mountain is and how much it shakes
   let view, cells;
 
   // The profile of a mountain: a peak with a broken line on both sides, always the same for the same mountain
   const rough = (x, seed) => Math.sin(x * 0.31 + seed) + 0.7 * Math.sin(x * 0.83 + 2 * seed) + 0.45 * Math.sin(x * 1.9 + 3 * seed);
   function height(p, x) {
     const far = Math.abs(x - p.x) / p.half;
-    return far >= 1 ? 0 : Math.max(0, p.h * (1 - far ** 0.88) + rough(x, p.seed) * p.h * 0.03 * Math.min(1, far * 5));
+    return far >= 1 ? 0 : Math.max(0, p.h * (1 - far ** 0.88) + rough(x, p.seed) * p.h * 0.03 * Math.min(1, far * 5) + ripple(p, x));
+  }
+
+  // The wave that hits a mountain goes on down its sides, and dies out as in a string
+  let ringing = null, ring = 0, beat = 0;
+  function ripple(p, x) {
+    if (p !== ringing) return 0;
+    const off = Math.abs(x - p.x);
+    return ring * (2.5 + 0.03 * p.h) * Math.sin(off / 4.2 - beat) * Math.min(1, 3 * (1 - off / p.half));
+  }
+
+  function trace(p) {
+    const { w, h } = view;
+    p.line = [[p.x, h - height(p, p.x)]];
+    for (let x = Math.max(0, p.x - p.half); x < Math.min(w, p.x + p.half); x += 2.5) p.line.push([x, h - height(p, x)]);
+    p.line.sort((a, b) => a[0] - b[0]);
+  }
+
+  function shake(strength, now) {
+    if (!strength && !ringing) return;
+    const last = ringing;
+    ringing = strength ? chosen : null;
+    ring = strength;
+    beat = now / 45;
+    if (last && last !== ringing) trace(last);
+    if (ringing) trace(ringing);
+    fillCells();
   }
 
   function shapeRange() {
@@ -101,9 +127,7 @@
       p.h = (0.16 + 0.84 * Math.log(p.commits / 4) / Math.log(most / 4)) * (h - sky);
       p.half = step * 0.8 + p.h * 0.5;
       p.seed = i * 1.7;
-      p.line = [[p.x, h - p.h]];
-      for (let x = Math.max(0, p.x - p.half); x < Math.min(w, p.x + p.half); x += 2.5) p.line.push([x, h - height(p, x)]);
-      p.line.sort((a, b) => a[0] - b[0]);
+      trace(p);
     });
 
     // Which mountain is seen in each cell, on which side of its crest, and how far down
@@ -129,11 +153,11 @@
     for (const p of [...depth(p => !shown(p)), ...depth()]) {
       const k = shown(p) ? peaks.indexOf(p) : -1;
       for (let c = Math.max(0, Math.floor((p.x - p.half) / size)); c < Math.min(cols, (p.x + p.half) / size); c++) {
-        const x = (c + 0.5) * size, top = h - height(p, x);
+        const x = (c + 0.5) * size, top = h - height(p, x), wave = ripple(p, x);
         for (let r = Math.max(0, Math.ceil(top / size)); r < rows; r++) {
-          const i = r * cols + c, y = (r + 0.5) * size, down = y - (h - p.h);
+          const i = r * cols + c, y = (r + 0.5) * size, down = y + wave - (h - p.h);
           owner[i] = k;
-          left[i] = x < p.x + down * (0.12 * Math.sin(p.seed * 2.3) + 0.09 * Math.sin(down * 0.13 + p.seed)) ? 1 : 0;
+          left[i] = x < p.x + down * (0.12 * Math.sin(p.seed * 2.3) + 0.09 * Math.sin(down * 0.13 + p.seed)) + 1.5 * wave ? 1 : 0;
           low[i] = down / p.h;
         }
       }
@@ -188,9 +212,10 @@
 
     ctx.fillStyle = C.red;
     ctx.beginPath();
-    ctx.moveTo(chosen.x, h - chosen.h - 9);
-    ctx.lineTo(chosen.x + 4.5, h - chosen.h - 1);
-    ctx.lineTo(chosen.x - 4.5, h - chosen.h - 1);
+    const top = h - height(chosen, chosen.x);
+    ctx.moveTo(chosen.x, top - 9);
+    ctx.lineTo(chosen.x + 4.5, top - 1);
+    ctx.lineTo(chosen.x - 4.5, top - 1);
     if (printed === 1) ctx.fill();
   }
 
@@ -243,6 +268,7 @@
     chosen.card.classList.remove("lit");
     chosen = p;
     painted = calm.matches ? 1 : 0;
+    shaking = 0;
     read();
     redraw();
     shoot();
@@ -261,7 +287,7 @@
     moveSun(e); // a tap does not move the pointer
     pick(e);
     if (finger) {
-      stare = performance.now() + 4500; // there is no pointer that stays there
+      stare = performance.now() + 6000; // there is no pointer that stays there
       shoot();
     }
   });
@@ -379,12 +405,16 @@
     drawPath(ctx, edge, w / N, OUTLINE);
     const fine = phone.matches ? 0.75 : 1; // the head is smaller there
     drawPath(ctx, FEATURES, w / 460, OUTLINE * fine);
-    if (reach > 0 || shut) { // red when it shoots, dark when it blinks
+    if (reach > 0 || shut) { // red when it shoots, behind the eyelids when it blinks
       ctx.save();
       ctx.scale(w / 460, w / 460);
       ctx.transform(now.a, now.b, now.c, now.d, now.e, now.f);
       ctx.fillStyle = reach > 0 ? C.red : C.dark ? C.bg : C.ink;
-      ctx.fill(LENSES);
+      ctx.clip(LENSES);
+      const low = reach > 0 ? 110 : 75 * shut;
+      ctx.beginPath();
+      for (const [x, y] of [[240, 100], [400, 100], [400, 203], [240, 152]]) ctx.lineTo(x, y > 100 ? y + low : y);
+      ctx.fill();
       ctx.restore();
     }
     const frame = 6.5 * w / 460; // as thick as in the picture
@@ -470,15 +500,17 @@
     return new DOMMatrix().translateSelf(228, 250).rotateSelf(tilt * side).scaleSelf(thin, 1).translateSelf(-228, -250);
   }
 
-  // A burst for each mountain and then, while it goes on looking at it, others now and then, with a blink or two in between
+  // A burst for each mountain and then, while it goes on looking at it, others now and then. Between two of them it may blink
   function shoot(time = 850) {
-    const some = (from, to) => from + Math.random() * (to - from);
+    const pause = 2600 + 2000 * Math.random();
     until = performance.now() + time;
-    blinks = [until + some(250, 500)];
-    if (Math.random() < 0.4) blinks.push(blinks[0] + 230);
-    next = until + some(1100, 2300);
+    next = until + pause;
+    blinks = Math.random() < 0.75 ? until + pause * (0.35 + 0.25 * Math.random()) : Infinity;
     wake();
   }
+
+  // How far down the eyelids are: quickly closed, slowly open
+  const lids = t => t < 0 || t > 360 ? 0 : t < 100 ? t / 100 : t < 160 ? 1 : (360 - t) / 200;
 
   function wake() {
     if (living || calm.matches) return;
@@ -489,9 +521,9 @@
 
   function live(now) {
     const dt = clamp(now - before, 1, 50), ease = ms => 1 - Math.exp(-dt / ms), staring = held || now < stare;
-    if (staring && now > next) shoot(250 + Math.random() * 400);
+    if (staring && now > next) shoot(500 + Math.random() * 300);
     const shooting = now < until && printed === 1, looking = staring || now < until + 350;
-    const blink = looking && blinks.some(t => now > t && now < t + 120);
+    const blink = lids(now - blinks);
     before = now;
     const head = face.getBoundingClientRect(), box = land.getBoundingClientRect(), k = head.width / 460;
     const goal = { x: chosen.x, y: view.h - chosen.h }; // on the range
@@ -519,6 +551,8 @@
     if (hit) for (let n = dt / 24 + Math.random(); n >= 1; n--) {
       sparks.push({ x: goal.x, y: goal.y, vx: (Math.random() - 0.5) * 0.22, vy: -0.05 - Math.random() * 0.13, age: 0 });
     }
+    shaking = hit ? Math.min(1, shaking + dt / 200) : shaking < 0.03 ? 0 : shaking * Math.exp(-dt / 320);
+    shake(shaking, now);
     sparks = sparks.filter(s => (s.age += dt) < 520);
     for (const s of sparks) {
       s.vy += 0.0005 * dt;
@@ -526,7 +560,7 @@
       s.y += s.vy * dt;
     }
 
-    const busy = shooting || !still || reach > 0 || painted < 1 || sparks.length > 0;
+    const busy = shooting || !still || reach > 0 || painted < 1 || shaking > 0 || sparks.length > 0;
     if (busy || moving || stale || blink !== shut) {
       shut = blink;
       drawRange();
@@ -535,7 +569,7 @@
     }
     moving = busy; // once more, for the last state
     stale = false;
-    living = busy || moving || looking || shut;
+    living = busy || moving || looking || shut > 0;
     if (living) requestAnimationFrame(live);
   }
 
