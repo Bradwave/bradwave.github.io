@@ -353,13 +353,15 @@ button:focus-visible {
   position: absolute;
 }
 
+/* The project under the pointer. It always has the same room: nothing moves from one to the next */
 .reading {
   display: flex;
+  flex-wrap: wrap;
+  align-content: start;
   align-items: baseline;
-  gap: 0.75rem;
-  height: 2.6rem;
-  line-height: 2.2rem;
-  white-space: nowrap;
+  gap: 0 0.75rem;
+  height: 3.9rem;
+  line-height: 1.7rem;
 }
 
 .reading b {
@@ -372,12 +374,12 @@ button:focus-visible {
 }
 
 .reading .about {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  order: 1;
+  flex: 0 0 100%;
   font-size: 0.83rem;
+  line-height: 1.45;
   color: var(--muted);
+  text-wrap: pretty;
 }
 
 @media (max-width: 639px) {
@@ -390,15 +392,18 @@ button:focus-visible {
   }
 
   .reading {
-    flex-wrap: wrap;
-    gap: 0 0.6rem;
-    height: 4rem;
-    line-height: 1.5rem;
+    gap: 0 0.5rem;
+    height: 5rem;
   }
 
-  .reading .about {
-    order: 1;
-    flex: 0 0 100%;
+  .reading .facts {
+    font-size: 0.7rem;
+  }
+}
+
+@media (max-width: 374px) {
+  .reading {
+    height: 6.5rem;
   }
 }
 

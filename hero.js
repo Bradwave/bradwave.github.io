@@ -202,7 +202,7 @@
     reading.href = chosen.link.href;
     name.textContent = chosen.name;
     facts.textContent = `${date} · ${number(chosen.commits)} ${STRINGS[currentLang]["range.commits"]}`;
-    about.textContent = chosen.about.textContent;
+    about.textContent = chosen.about.textContent.split(";")[0]; // the rest is in the card
   }
 
   function choose(p) {
