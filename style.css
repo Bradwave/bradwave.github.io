@@ -385,17 +385,43 @@ button:focus-visible {
   padding-top: 0.5rem;
   padding-inline: 4px;
   background-color: var(--bg);
+  border-bottom: 1px solid transparent;
+  transition: padding-bottom 260ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sticky-stage .range,
+.sticky-stage .reading {
+  max-width: 100%;
+  margin-inline: auto;
+}
+
+.sticky-stage .range {
+  transition: max-width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sticky-stage .land {
+  transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sticky-stage .reading {
+  overflow: hidden;
+  transition: max-width 260ms cubic-bezier(0.22, 1, 0.36, 1),
+              height 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.sticky-stage .reading .about {
+  transition: opacity 180ms ease;
 }
 
 .sticky-stage.stuck {
   padding-bottom: 0.35rem;
-  border-bottom: 1px solid var(--border);
+  border-bottom-color: var(--border);
 }
 
 .sticky-stage.stuck .range,
 .sticky-stage.stuck .reading {
   max-width: 78%;
-  margin-inline: auto;
 }
 
 .sticky-stage.stuck .land {
@@ -403,18 +429,21 @@ button:focus-visible {
 }
 
 .sticky-stage.stuck .reading {
-  height: auto;
-  justify-content: center;
+  height: 1.7rem;
 }
 
 .sticky-stage.stuck .reading .about {
-  display: none;
+  opacity: 0;
+  pointer-events: none;
 }
 
 @media (max-width: 639px) {
-  .sticky-stage.stuck .range,
-  .sticky-stage.stuck .reading {
+  .sticky-stage.stuck .range {
     max-width: 88%;
+  }
+
+  .sticky-stage.stuck .reading {
+    max-width: 100%;
   }
 
   .sticky-stage.stuck .land {
@@ -425,6 +454,16 @@ button:focus-visible {
 @media (max-height: 520px) {
   .sticky-stage {
     position: static;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticky-stage,
+  .sticky-stage .range,
+  .sticky-stage .land,
+  .sticky-stage .reading,
+  .sticky-stage .reading .about {
+    transition: none;
   }
 }
 
@@ -472,27 +511,37 @@ button:focus-visible {
 
 /* The project under the pointer. It always has the same room: nothing moves from one to the next */
 .reading {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: minmax(0, auto) auto auto;
+  justify-content: start;
   align-content: start;
   align-items: baseline;
-  gap: 0 0.75rem;
+  column-gap: 0.75rem;
   height: 3.9rem;
   line-height: 1.7rem;
 }
 
 .reading b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   color: var(--ink);
 }
 
 .reading .facts {
+  white-space: nowrap;
   font-size: 0.75rem;
   color: var(--red);
 }
 
+.reading .arrow {
+  white-space: nowrap;
+}
+
 .reading .about {
-  order: 1;
-  flex: 0 0 100%;
+  grid-column: 1 / -1;
+  grid-row: 2;
   font-size: 0.83rem;
   line-height: 1.45;
   color: var(--muted);
@@ -505,7 +554,7 @@ button:focus-visible {
   }
 
   .reading {
-    gap: 0 0.5rem;
+    column-gap: 0.5rem;
     height: 5rem;
   }
 

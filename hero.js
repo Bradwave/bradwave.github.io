@@ -142,7 +142,9 @@
     view = fit(land);
     const { w, h } = view, year = p => p.since.slice(0, 4);
     const first = peaks.filter((p, i) => !i || year(peaks[i - 1]) !== year(p)); // of each year
-    const sky = stage && stage.classList.contains("stuck") ? 14 : (phone.matches ? 64 : 22); // on a phone the head is there
+    const sky = phone.matches
+      ? clamp(12 + (h - 88) / 112 * 52, 12, 64)
+      : clamp(12 + (h - 104) / 72 * 10, 12, 22); // smoothly shrinks as the portrait leaves view
     const step = w / (peaks.length + YEAR_GAP * (first.length - 1));
     peaks.forEach((p, i) => {
       p.x = (i + 0.5 + YEAR_GAP * (first.filter(f => peaks.indexOf(f) <= i).length - 1)) * step;
@@ -860,9 +862,17 @@
     turn();
   });
   if (stage && sentinel) {
-    new IntersectionObserver(entries => {
-      stage.classList.toggle("stuck", !entries[0].isIntersecting);
-    }).observe(sentinel);
+    let observer;
+    const watchSticky = () => {
+      if (observer) observer.disconnect();
+      const margin = phone.matches ? "-72px 0px 0px 0px" : "-24px 0px 0px 0px";
+      observer = new IntersectionObserver(entries => {
+        stage.classList.toggle("stuck", !entries[0].isIntersecting);
+      }, { rootMargin: margin });
+      observer.observe(sentinel);
+    };
+    watchSticky();
+    phone.addEventListener("change", watchSticky);
   }
   new ResizeObserver(() => {
     if (view && view.w === land.clientWidth && view.h === land.clientHeight) return;
