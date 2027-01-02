@@ -273,7 +273,7 @@ button:focus-visible {
 }
 
 /* Loading: everything is in its place, and empty until dots.js prints it */
-.loading :is(h1, .bio, .meta-links, .reading, .filters, .sec-head, .sec-note):not(.ready),
+.loading :is(h1, .bio, .meta-links, .reading, .filters, .sec-head, .sec-note, .footer):not(.ready),
 .loading .card:not(.ready) > * {
   visibility: hidden;
 }

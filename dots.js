@@ -74,7 +74,7 @@ const Dots = (() => {
   /* ---- Loading ---- */
 
   const TOP = 800;            // ms for the portrait, the mountains and the words beside them
-  const STEP = 90, EACH = 420; // ms from a part of the page to the next, and for each of them
+  const STEP = 60, EACH = 420; // ms from a part of the page to the next, and for each of them
   const wait = ms => new Promise(done => setTimeout(done, ms));
 
   async function load() {
@@ -82,11 +82,7 @@ const Dots = (() => {
     if (!root.classList.contains("loading")) return;
     await Promise.race([document.fonts.ready, wait(1500)]); // so the words do not change shape under the eyes
     const open = part => part.classList.add("ready");
-    const parts = [...document.querySelectorAll("h1, .bio, .meta-links, .reading, .filters, .sec-head, .sec-note, .card")].filter(part => {
-      const { top, bottom, height } = part.getBoundingClientRect(), seen = height && bottom > 0 && top < innerHeight;
-      if (!seen) open(part); // no one waits for what is out of sight
-      return seen;
-    });
+    const parts = [...document.querySelectorAll("h1, .bio, .meta-links, .reading, .filters, .sec-head, .sec-note, .card, .footer")].filter(part => part.offsetHeight > 0);
     const words = parts.filter(part => part.closest(".masthead")), all = words.reduce((sum, part) => sum + part.offsetHeight, 0);
     for (const part of words) {
       open(part);
