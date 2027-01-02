@@ -58,18 +58,18 @@
     return { ctx, w, h };
   }
 
-  // Where the sun is on the page: at the pointer or, until it moves, where the hour says
+  // Where the sun is on the screen: at the pointer or, until it moves, where the hour says
   let pointer = null;
   function sunPlace() {
     if (pointer) return pointer;
     const box = land.getBoundingClientRect(), now = new Date(), hour = now.getHours() + now.getMinutes() / 60;
     const day = C.dark ? ((hour + 6) % 24 - 1) / 12 : (hour - 6) / 13; // 0 rises, 1 sets
     const t = clamp(day, 0.12, 0.88);
-    return { x: box.left + scrollX + t * box.width, y: box.top + scrollY + box.height * (0.62 - 0.5 * Math.sin(Math.PI * t)) };
+    return { x: box.left + t * box.width, y: box.top + box.height * (0.62 - 0.5 * Math.sin(Math.PI * t)) };
   }
 
   function moveSun(e) {
-    pointer = { x: e.pageX, y: e.pageY };
+    pointer = { x: e.clientX, y: e.clientY };
     redraw();
   }
 
@@ -192,7 +192,7 @@
 
   function drawRange() {
     const { ctx, w, h } = view, { size, cols, rows, owner, left, low, sheet } = cells;
-    const box = land.getBoundingClientRect(), sun = sunPlace(), x = sun.x - box.left - scrollX, y = sun.y - box.top - scrollY;
+    const box = land.getBoundingClientRect(), sun = sunPlace(), x = sun.x - box.left, y = sun.y - box.top;
     const mouse = held && !finger;
     ctx.clearRect(0, 0, w, h);
     drawSun(ctx, x, mouse ? Math.max(y, SUN) : y); // under the pointer it is whole, up to the edge
@@ -480,7 +480,7 @@
   // drawn at the point s, t
   function shine() {
     const box = face.getBoundingClientRect(), size = box.width, sun = sunPlace();
-    const x = (sun.x - scrollX - box.left - size / 2) / size, y = (sun.y - scrollY - box.top - size / 2) / size, z = 0.7;
+    const x = (sun.x - box.left - size / 2) / size, y = (sun.y - box.top - size / 2) / size, z = 0.7;
     const far = Math.hypot(x, y, z);
     return (u, v, s, t) => {
       if (u < 0 || v < 0 || u >= N || v >= N) return -1;
@@ -669,7 +669,7 @@
     if (busy || moving || stale || blink !== shut) {
       shut = blink;
       drawRange();
-      drawPortrait();
+      if (head.bottom > 0) drawPortrait();
       drawAir(now, head, box);
     }
     moving = busy; // once more, for the last state
@@ -727,11 +727,12 @@
       words.selectNodeContents(text);
       busy.push(...words.getClientRects());
     }
+    const headVisible = head.bottom > 0;
     const most = phone.matches ? 64 : 84, flag = view.h - chosen.h - 11 * size;
     let best = null;
     for (let shift = 0; shift <= 170; shift += 10) for (const side of [-1, 1]) for (let high = most; high >= 36; high -= 8) for (const down of [0, 20, 40]) {
       const wide = 1.7 * high, x = chosen.x + side * shift - wide / 2, floor = flag + down, y = floor - high;
-      if (x < 0 || x + wide > view.w || down && shift < wide / 2 + 8 * size) continue;
+      if (x < 0 || x + wide > view.w || (!headVisible && y < 0) || down && shift < wide / 2 + 8 * size) continue;
       if (busy.some(b => b.left - box.left < x + wide + 4 && b.right - box.left > x - 4 && b.bottom - box.top > y - 4)) continue;
       let hidden = 0;
       for (let c = Math.floor(x / size); c < (x + wide) / size; c++) hidden += clamp((floor - sky[Math.min(c, cols - 1)]) / high, 0, 1) * size / wide;
@@ -765,13 +766,14 @@
   function drawAir(now, head, box) {
     air.hidden = !reach && !sparks.length && !idea;
     if (air.hidden) return;
-    const up = box.top - head.top, size = dotSize();
+    const headVisible = head.bottom > 0;
+    const up = headVisible ? Math.max(0, box.top - head.top) : 0, size = dotSize();
     air.style.top = -up + "px";
     air.style.height = up + view.h + "px";
     const { ctx } = fit(air);
     ctx.translate(0, up); // from here on, as on the range
     if (idea) drawThought(ctx, now);
-    if (reach) drawWave(ctx, now, head, box);
+    if (reach && headVisible) drawWave(ctx, now, head, box);
     ctx.fillStyle = C.red;
     for (const s of sparks) ctx.fillRect(Math.round(s.x / size) * size, Math.round(s.y / size) * size, size, size);
   }

@@ -326,7 +326,7 @@ button:focus-visible {
 .portrait {
   /* In the sky, above the mountains */
   position: relative;
-  z-index: 1;
+  z-index: 11;
   margin: 0 0.5rem -2.5rem 0;
   padding: 0;
   border: 0;
@@ -358,6 +358,7 @@ button:focus-visible {
 @media (max-width: 639px) {
   .masthead {
     position: relative;
+    z-index: 11;
     display: block;
   }
 
@@ -374,10 +375,27 @@ button:focus-visible {
   }
 }
 
+/* Sticky interactive stage: mountain range, project readout, and filters */
+.sticky-stage {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  margin-top: 0.5rem;
+  margin-inline: -4px;
+  padding-top: 0.5rem;
+  padding-inline: 4px;
+  background-color: var(--bg);
+}
+
+@media (max-height: 520px) {
+  .sticky-stage {
+    position: static;
+  }
+}
+
 /* The range of projects */
 .range {
   position: relative;
-  margin-top: 1rem;
 }
 
 .land {
@@ -504,6 +522,7 @@ button:focus-visible {
 /* Sections */
 .layer-section {
   padding-top: 2rem;
+  scroll-margin-top: 20rem;
 }
 
 .sec-head {
