@@ -273,7 +273,7 @@ button:focus-visible {
 }
 
 /* Loading: everything is in its place, and empty until dots.js prints it */
-.loading :is(h1, .bio, .meta-links, .reading, .filters, .sec-head, .sec-note, .footer):not(.ready),
+.loading :is(h1, .bio, .meta-links, .reading, .about, .filters, .sec-head, .sec-note, .footer):not(.ready),
 .loading .card:not(.ready) > * {
   visibility: hidden;
 }
@@ -375,112 +375,37 @@ button:focus-visible {
   }
 }
 
-/* Sticky interactive stage: fixed outer height prevents scroll jumps when inner box compacts */
-.sticky-stage {
+/* The range stays at the top of the page. What is above the edge of the screen is only sky: while it goes there, hero.js
+   folds the mountains into what is left, and says how far it is (--fold, from 0 to 1) and how narrow they are (--inset) */
+.stage {
+  --fold: 0;
+  --inset: 0px;
   position: sticky;
-  top: 0;
+  top: -4rem;
   z-index: 10;
-  height: 16.9rem;
-  margin-top: 0.5rem;
-  margin-inline: -4px;
-  pointer-events: none;
-}
-
-.sticky-stage-inner {
-  pointer-events: auto;
-  padding-top: 0.5rem;
-  padding-inline: 4px;
+  margin: 1rem -4px 0;
+  padding: 0 4px 0.35rem;
   background-color: var(--bg);
-  border-bottom: 1px solid transparent;
-  transition: padding-bottom 260ms cubic-bezier(0.22, 1, 0.36, 1),
-              border-color 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.sticky-stage .range,
-.sticky-stage .reading {
-  max-width: 100%;
-  margin-inline: auto;
-}
-
-.sticky-stage .range {
-  transition: max-width 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.sticky-stage .land {
-  transition: height 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.sticky-stage .reading {
-  overflow: hidden;
-  transition: max-width 260ms cubic-bezier(0.22, 1, 0.36, 1),
-              height 260ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.sticky-stage .reading .about {
-  transition: opacity 180ms ease;
-}
-
-.sticky-stage.stuck .sticky-stage-inner {
-  padding-bottom: 0.35rem;
-  border-bottom-color: var(--border);
-}
-
-.sticky-stage.stuck .range,
-.sticky-stage.stuck .reading {
-  max-width: 78%;
-}
-
-.sticky-stage.stuck .land {
-  height: 6.5rem;
-}
-
-.sticky-stage.stuck .reading {
-  height: 1.7rem;
-}
-
-.sticky-stage.stuck .reading .about {
-  opacity: 0;
-  pointer-events: none;
+.stage::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  border-bottom: 1px solid var(--border);
+  opacity: var(--fold);
 }
 
 @media (max-width: 639px) {
-  .sticky-stage {
-    height: 19.5rem;
-  }
-
-  .sticky-stage.stuck .range {
-    max-width: 88%;
-  }
-
-  .sticky-stage.stuck .reading {
-    max-width: 100%;
-  }
-
-  .sticky-stage.stuck .land {
-    height: 5.5rem;
-  }
-}
-
-@media (max-width: 374px) {
-  .sticky-stage {
-    height: 21rem;
+  .stage {
+    top: -6.5rem;
   }
 }
 
 @media (max-height: 520px) {
-  .sticky-stage {
+  .stage {
     position: static;
-    height: auto;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sticky-stage-inner,
-  .sticky-stage .range,
-  .sticky-stage .land,
-  .sticky-stage .reading,
-  .sticky-stage .reading .about {
-    transition: none;
+    top: auto;
   }
 }
 
@@ -517,6 +442,7 @@ button:focus-visible {
 .years {
   position: relative;
   height: 1.5rem;
+  margin-inline: var(--inset);
   font-size: 0.7rem;
   line-height: 1.6rem;
   color: var(--muted);
@@ -526,15 +452,14 @@ button:focus-visible {
   position: absolute;
 }
 
-/* The project under the pointer. It always has the same room: nothing moves from one to the next */
+/* The project under the pointer */
 .reading {
   display: grid;
   grid-template-columns: minmax(0, auto) auto auto;
   justify-content: start;
-  align-content: start;
   align-items: baseline;
   column-gap: 0.75rem;
-  height: 3.9rem;
+  padding-left: var(--inset);
   line-height: 1.7rem;
 }
 
@@ -556,13 +481,15 @@ button:focus-visible {
   white-space: nowrap;
 }
 
-.reading .about {
-  grid-column: 1 / -1;
-  grid-row: 2;
+/* It always has the same room: nothing moves from one to the next */
+.about {
+  height: 2.1rem;
+  margin: -0.25rem 0 0;
   font-size: 0.83rem;
   line-height: 1.45;
   color: var(--muted);
   text-wrap: pretty;
+  cursor: pointer;
 }
 
 @media (max-width: 639px) {
@@ -572,17 +499,21 @@ button:focus-visible {
 
   .reading {
     column-gap: 0.5rem;
-    height: 5rem;
+    padding-left: 0;
   }
 
   .reading .facts {
     font-size: 0.7rem;
   }
+
+  .about {
+    height: 3.2rem;
+  }
 }
 
 @media (max-width: 374px) {
-  .reading {
-    height: 6.5rem;
+  .about {
+    height: 4.7rem;
   }
 }
 
@@ -680,7 +611,7 @@ button:focus-visible {
   border-color: var(--ink);
 }
 
-/* The whole card is its first link; the others stay above it */
+/* The whole card is its first link; the others stay above it. With a finger the card only chooses its mountain: see the end */
 .card {
   position: relative;
 }
@@ -869,6 +800,15 @@ button:focus-visible {
   .filter-btn {
     min-height: 2.2rem;
     padding-inline: 0.75rem;
+  }
+
+  /* A tap on a card chooses it: only the words of its link open it, with some room around them */
+  .cover {
+    position: relative;
+  }
+
+  .cover::after {
+    inset: -0.75rem -0.4rem;
   }
 
   /* The strip is swiped: a bar would only take room under the buttons */

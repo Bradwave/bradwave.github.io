@@ -14,8 +14,7 @@
 
   const portrait = document.getElementById("portrait"), face = portrait.firstElementChild;
   const range = document.getElementById("range"), land = range.querySelector(".land"), air = range.querySelector(".beam"), years = range.querySelector(".years");
-  const stage = range.closest(".sticky-stage"), sentinel = document.getElementById("stage-sentinel");
-  const reading = document.getElementById("reading");
+  const stage = range.parentElement, reading = document.getElementById("reading"), about = document.getElementById("about");
 
   /* ---- The rhythm: all the times, in ms ---- */
 
@@ -66,7 +65,7 @@
     const box = land.getBoundingClientRect(), now = new Date(), hour = now.getHours() + now.getMinutes() / 60;
     const day = C.dark ? ((hour + 6) % 24 - 1) / 12 : (hour - 6) / 13; // 0 rises, 1 sets
     const t = clamp(day, 0.12, 0.88);
-    return { x: box.left + t * box.width, y: box.top + box.height * (0.62 - 0.5 * Math.sin(Math.PI * t)) };
+    return { x: box.left + t * box.width, y: box.top + roof + (box.height - roof) * (0.62 - 0.5 * Math.sin(Math.PI * t)) };
   }
 
   function moveSun(e) {
@@ -94,6 +93,7 @@
 
   // What changes, from 0 to 1 where it says how far something is
   let view, cells, hiker;
+  let roof = 0, deepest = 0, inset = 0, top = 0;                // how much of the range is above the screen, and at most
   let chosen = peaks.find(p => p.commits === most);
   let printed = 0, turned = 1;                                  // the first drawing, and the passage to another topic
   let angle = 0, tilt = 0, left = false, spins = 0, edgeOn = 0; // the head, and where a turn shows its other side
@@ -138,35 +138,67 @@
     fillCells();
   }
 
+  const year = p => p.since.slice(0, 4);
+  const first = peaks.filter((p, i) => !i || year(peaks[i - 1]) !== year(p)); // of each year
+  const places = peaks.length + YEAR_GAP * (first.length - 1);
+  peaks.forEach((p, i) => {
+    p.at = (i + 0.5 + YEAR_GAP * (first.filter(f => peaks.indexOf(f) <= i).length - 1)) / places;
+    p.seed = i * 1.7;
+  });
+
   function shapeRange() {
     view = fit(land);
-    const { w, h } = view, year = p => p.since.slice(0, 4);
-    const first = peaks.filter((p, i) => !i || year(peaks[i - 1]) !== year(p)); // of each year
-    const sky = phone.matches
-      ? clamp(12 + (h - 88) / 112 * 52, 12, 64)
-      : clamp(12 + (h - 104) / 72 * 10, 12, 22); // smoothly shrinks as the portrait leaves view
-    const step = w / (peaks.length + YEAR_GAP * (first.length - 1));
-    peaks.forEach((p, i) => {
-      p.x = (i + 0.5 + YEAR_GAP * (first.filter(f => peaks.indexOf(f) <= i).length - 1)) * step;
-      p.h = (0.16 + 0.84 * Math.log(Math.max(4, p.commits) / 4) / Math.log(most / 4)) * (h - sky);
-      p.half = step * 0.8 + p.h * 0.5;
-      p.seed = i * 1.7;
-      trace(p);
-    });
-
+    const { w, h } = view, size = dotSize(), cols = Math.ceil(w / size), rows = Math.ceil(h / size);
     // Which mountain is seen in each cell, on which side of its crest, and how far down
-    const size = dotSize(), cols = Math.ceil(w / size), rows = Math.ceil(h / size);
     cells = { size, cols, rows, owner: new Int8Array(cols * rows).fill(-1), left: new Uint8Array(cols * rows), low: new Float32Array(cols * rows), sky: new Float32Array(cols) };
     cells.sheet = Object.assign(document.createElement("canvas"), { width: cols, height: rows });
-    fillCells();
+    deepest = -parseFloat(getComputedStyle(stage).top) || 0;
+    fold();
     settle();
 
     years.textContent = "";
     for (const p of first) {
       const label = years.appendChild(document.createElement("span"));
       label.textContent = year(p).slice(phone.matches ? 2 : 0);
-      label.style.left = p.x - step / 2 + "px";
+      label.style.left = 100 * (p.at - 0.5 / places) + "%";
     }
+  }
+
+  // The mountains in the part of the range that is on the screen: the less there is, the lower and closer they are
+  function fold() {
+    const { w, h } = view;
+    top = land.getBoundingClientRect().top;
+    roof = clamp(-top, 0, deepest);
+    const far = deepest && roof / deepest, sky = (phone.matches ? 64 : 22) * (1 - far) + 20 * far; // on a phone the head is there
+    inset = far * w * (phone.matches ? 0.06 : 0.11);
+    stage.style.setProperty("--fold", far);
+    stage.style.setProperty("--inset", inset + "px");
+    for (const p of peaks) {
+      p.x = inset + p.at * (w - 2 * inset);
+      p.h = (0.16 + 0.84 * Math.log(Math.max(4, p.commits) / 4) / Math.log(most / 4)) * (h - roof - sky);
+      p.half = (w - 2 * inset) / places * 0.8 + p.h * 0.5;
+      trace(p);
+    }
+    fillCells();
+  }
+
+  // The page moves under the sun and, until the range stops, the mountains fold. Who is on them goes with them
+  function scroll() {
+    const last = top, { x, h } = chosen, along = (hiker.x - inset) / (view.w - 2 * inset);
+    if (land.getBoundingClientRect().top === last) return;
+    const before = roof;
+    fold();
+    if (finger && pointer) pointer.y += top - last; // no one holds it there
+    if (roof !== before) {
+      hiker.x = inset + along * (view.w - 2 * inset);
+      hiker.y = ground(hiker.x);
+      if (place && idea) {
+        place.x += chosen.x - x;
+        place.y += h - chosen.h;
+        if (place.y < -top) place = findPlace(face.getBoundingClientRect(), land.getBoundingClientRect());
+      }
+    }
+    redraw();
   }
 
   const shown = p => !p.card.hidden;
@@ -198,7 +230,7 @@
     const box = land.getBoundingClientRect(), sun = sunPlace(), x = sun.x - box.left, y = sun.y - box.top;
     const mouse = held && !finger;
     ctx.clearRect(0, 0, w, h);
-    drawSun(ctx, x, mouse ? Math.max(y, SUN) : y); // under the pointer it is whole, up to the edge
+    drawSun(ctx, x, mouse ? Math.max(y, roof + SUN) : y); // under the pointer it is whole, up to the edge
     if (light) { // it goes behind the head
       const head = face.getBoundingClientRect();
       ctx.save();
@@ -376,7 +408,7 @@
 
   const number = n => n < 50 ? n : Math.floor(n / 10) * 10 + "+"; // the large ones keep growing
   function read() {
-    const [name, facts, about] = reading.children;
+    const [name, facts] = reading.children;
     const date = new Date(chosen.since + "-02").toLocaleDateString(currentLang, { month: "short", year: "numeric" });
     reading.href = chosen.link.href;
     name.textContent = chosen.name;
@@ -397,20 +429,24 @@
   }
 
   const nearest = x => peaks.filter(shown).reduce((a, b) => !a || Math.abs(b.x - x) < Math.abs(a.x - x) ? b : a, null);
+  // There is no pointer that stays there
+  function stareAt(p) {
+    choose(p);
+    chosen.card.classList.add("lit");
+    stare = performance.now() + TIME.stare;
+    shoot(TIME.burst[1]);
+  }
   const pick = e => {
     held = true;
     choose(nearest(e.clientX - land.getBoundingClientRect().left));
     chosen.card.classList.add("lit");
     wake();
   };
+  addEventListener("pointerdown", e => { finger = e.pointerType === "touch"; }, true);
   land.addEventListener("pointerdown", e => {
-    finger = e.pointerType === "touch";
     moveSun(e); // a tap does not move the pointer
     pick(e);
-    if (finger) {
-      stare = performance.now() + TIME.stare; // there is no pointer that stays there
-      shoot(TIME.burst[1]);
-    }
+    if (finger) stareAt(chosen);
   });
   land.addEventListener("pointermove", e => {
     pick(e);
@@ -418,17 +454,25 @@
     land.style.cursor = e.clientX > left && e.clientX < right && e.clientY < bottom ? "pointer" : "";
   });
   land.addEventListener("pointerleave", () => {
-    chosen.card.classList.remove("lit");
     held = false;
     redraw();
-    if (!finger) until = Math.min(until, performance.now() + 400);
+    if (!finger) {
+      chosen.card.classList.remove("lit");
+      until = Math.min(until, performance.now() + 400);
+    }
     wake();
   });
   land.addEventListener("click", () => {
     if (!finger) reading.click(); // a finger chooses; the line under the range opens
   });
+  about.addEventListener("click", () => reading.click());
   for (const p of peaks) {
-    p.card.addEventListener("pointerenter", () => choose(p));
+    p.card.addEventListener("pointerenter", e => {
+      if (e.pointerType !== "touch") choose(p); // a finger may be there only to scroll
+    });
+    p.card.addEventListener("click", () => {
+      if (finger) stareAt(p);
+    });
     p.card.addEventListener("focusin", () => choose(p));
   }
 
@@ -496,7 +540,7 @@
   }
 
   function drawPortrait() {
-    if (!light) return;
+    if (!light || face.getBoundingClientRect().bottom < 0) return;
     const { ctx, w } = fit(face), at = shine(), front = printed * 1.4, now = pose(), back = now.inverse();
     ctx.fillStyle = C.dots;
     ctx.strokeStyle = C.ink;
@@ -672,7 +716,7 @@
     if (busy || moving || stale || blink !== shut) {
       shut = blink;
       drawRange();
-      if (head.bottom > 0) drawPortrait();
+      drawPortrait();
       drawAir(now, head, box);
     }
     moving = busy; // once more, for the last state
@@ -730,12 +774,11 @@
       words.selectNodeContents(text);
       busy.push(...words.getClientRects());
     }
-    const headVisible = head.bottom > 0;
     const most = phone.matches ? 64 : 84, flag = view.h - chosen.h - 11 * size;
     let best = null;
     for (let shift = 0; shift <= 170; shift += 10) for (const side of [-1, 1]) for (let high = most; high >= 36; high -= 8) for (const down of [0, 20, 40]) {
       const wide = 1.7 * high, x = chosen.x + side * shift - wide / 2, floor = flag + down, y = floor - high;
-      if (x < 0 || x + wide > view.w || (!headVisible && y < 0) || down && shift < wide / 2 + 8 * size) continue;
+      if (x < 0 || x + wide > view.w || y < -box.top || down && shift < wide / 2 + 8 * size) continue;
       if (busy.some(b => b.left - box.left < x + wide + 4 && b.right - box.left > x - 4 && b.bottom - box.top > y - 4)) continue;
       let hidden = 0;
       for (let c = Math.floor(x / size); c < (x + wide) / size; c++) hidden += clamp((floor - sky[Math.min(c, cols - 1)]) / high, 0, 1) * size / wide;
@@ -853,6 +896,7 @@
   });
   document.addEventListener("filterchange", () => {
     if (!shown(chosen)) {
+      chosen.card.classList.remove("lit");
       chosen = depth()[0];
       idea = 0;
       shoot(TIME.burst[0]);
@@ -861,22 +905,11 @@
     read();
     turn();
   });
-  if (stage && sentinel) {
-    let observer;
-    const watchSticky = () => {
-      if (observer) observer.disconnect();
-      const margin = phone.matches ? "-72px 0px 0px 0px" : "-24px 0px 0px 0px";
-      observer = new IntersectionObserver(entries => {
-        stage.classList.toggle("stuck", !entries[0].isIntersecting);
-      }, { rootMargin: margin });
-      observer.observe(sentinel);
-    };
-    watchSticky();
-    phone.addEventListener("change", watchSticky);
-  }
+  addEventListener("scroll", scroll, { passive: true });
   new ResizeObserver(() => {
-    if (view && view.w === land.clientWidth && view.h === land.clientHeight) return;
+    if (view.w === land.clientWidth && view.h === land.clientHeight) return;
     shapeRange();
+    drawRange(); // now: a new size empties the canvas
     redraw();
   }).observe(land);
 

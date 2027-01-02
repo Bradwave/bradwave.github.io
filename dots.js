@@ -82,7 +82,7 @@ const Dots = (() => {
     if (!root.classList.contains("loading")) return;
     await Promise.race([document.fonts.ready, wait(1500)]); // so the words do not change shape under the eyes
     const open = part => part.classList.add("ready");
-    const parts = [...document.querySelectorAll("h1, .bio, .meta-links, .reading, .filters, .sec-head, .sec-note, .card, .footer")].filter(part => part.offsetHeight > 0);
+    const parts = [...document.querySelectorAll("h1, .bio, .meta-links, .reading, .about, .filters, .sec-head, .sec-note, .card, .footer")].filter(part => part.offsetHeight > 0);
     const words = parts.filter(part => part.closest(".masthead")), all = words.reduce((sum, part) => sum + part.offsetHeight, 0);
     for (const part of words) {
       open(part);
