@@ -459,7 +459,6 @@ button:focus-visible {
   justify-content: start;
   align-items: baseline;
   column-gap: 0.75rem;
-  padding-left: var(--inset);
   line-height: 1.7rem;
 }
 
@@ -499,7 +498,6 @@ button:focus-visible {
 
   .reading {
     column-gap: 0.5rem;
-    padding-left: 0;
   }
 
   .reading .facts {
