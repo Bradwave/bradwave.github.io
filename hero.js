@@ -14,6 +14,7 @@
 
   const portrait = document.getElementById("portrait"), face = portrait.firstElementChild;
   const range = document.getElementById("range"), land = range.querySelector(".land"), air = range.querySelector(".beam"), years = range.querySelector(".years");
+  const stage = range.closest(".sticky-stage"), sentinel = document.getElementById("stage-sentinel");
   const reading = document.getElementById("reading");
 
   /* ---- The rhythm: all the times, in ms ---- */
@@ -141,7 +142,7 @@
     view = fit(land);
     const { w, h } = view, year = p => p.since.slice(0, 4);
     const first = peaks.filter((p, i) => !i || year(peaks[i - 1]) !== year(p)); // of each year
-    const sky = phone.matches ? 64 : 22; // on a phone the head is there
+    const sky = stage && stage.classList.contains("stuck") ? 14 : (phone.matches ? 64 : 22); // on a phone the head is there
     const step = w / (peaks.length + YEAR_GAP * (first.length - 1));
     peaks.forEach((p, i) => {
       p.x = (i + 0.5 + YEAR_GAP * (first.filter(f => peaks.indexOf(f) <= i).length - 1)) * step;
@@ -858,8 +859,13 @@
     read();
     turn();
   });
+  if (stage && sentinel) {
+    new IntersectionObserver(entries => {
+      stage.classList.toggle("stuck", !entries[0].isIntersecting);
+    }).observe(sentinel);
+  }
   new ResizeObserver(() => {
-    if (view && view.w === land.clientWidth) return;
+    if (view && view.w === land.clientWidth && view.h === land.clientHeight) return;
     shapeRange();
     redraw();
   }).observe(land);

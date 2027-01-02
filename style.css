@@ -375,7 +375,7 @@ button:focus-visible {
   }
 }
 
-/* Sticky interactive stage: mountain range, project readout, and filters */
+/* Sticky interactive stage: mountain range and project readout */
 .sticky-stage {
   position: sticky;
   top: 0;
@@ -385,6 +385,41 @@ button:focus-visible {
   padding-top: 0.5rem;
   padding-inline: 4px;
   background-color: var(--bg);
+}
+
+.sticky-stage.stuck {
+  padding-bottom: 0.35rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.sticky-stage.stuck .range,
+.sticky-stage.stuck .reading {
+  max-width: 78%;
+  margin-inline: auto;
+}
+
+.sticky-stage.stuck .land {
+  height: 6.5rem;
+}
+
+.sticky-stage.stuck .reading {
+  height: auto;
+  justify-content: center;
+}
+
+.sticky-stage.stuck .reading .about {
+  display: none;
+}
+
+@media (max-width: 639px) {
+  .sticky-stage.stuck .range,
+  .sticky-stage.stuck .reading {
+    max-width: 88%;
+  }
+
+  .sticky-stage.stuck .land {
+    height: 5.5rem;
+  }
 }
 
 @media (max-height: 520px) {
@@ -522,7 +557,7 @@ button:focus-visible {
 /* Sections */
 .layer-section {
   padding-top: 2rem;
-  scroll-margin-top: 20rem;
+  scroll-margin-top: 12rem;
 }
 
 .sec-head {
