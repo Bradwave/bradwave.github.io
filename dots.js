@@ -73,8 +73,8 @@ const Dots = (() => {
 
   /* ---- Loading ---- */
 
-  const TOP = 800;            // ms for the portrait, the mountains and the words beside them
-  const STEP = 60, EACH = 420; // ms from a part of the page to the next, and for each of them
+  const TOP = 650;            // ms for the portrait, the mountains and the words beside them
+  const STEP = 50, EACH = 340; // ms from a part of the page to the next, and for each of them
   const wait = ms => new Promise(done => setTimeout(done, ms));
 
   async function load() {
