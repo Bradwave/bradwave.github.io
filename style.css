@@ -375,13 +375,19 @@ button:focus-visible {
   }
 }
 
-/* Sticky interactive stage: mountain range and project readout */
+/* Sticky interactive stage: fixed outer height prevents scroll jumps when inner box compacts */
 .sticky-stage {
   position: sticky;
   top: 0;
   z-index: 10;
+  height: 16.9rem;
   margin-top: 0.5rem;
   margin-inline: -4px;
+  pointer-events: none;
+}
+
+.sticky-stage-inner {
+  pointer-events: auto;
   padding-top: 0.5rem;
   padding-inline: 4px;
   background-color: var(--bg);
@@ -414,7 +420,7 @@ button:focus-visible {
   transition: opacity 180ms ease;
 }
 
-.sticky-stage.stuck {
+.sticky-stage.stuck .sticky-stage-inner {
   padding-bottom: 0.35rem;
   border-bottom-color: var(--border);
 }
@@ -438,6 +444,10 @@ button:focus-visible {
 }
 
 @media (max-width: 639px) {
+  .sticky-stage {
+    height: 19.5rem;
+  }
+
   .sticky-stage.stuck .range {
     max-width: 88%;
   }
@@ -451,14 +461,21 @@ button:focus-visible {
   }
 }
 
+@media (max-width: 374px) {
+  .sticky-stage {
+    height: 21rem;
+  }
+}
+
 @media (max-height: 520px) {
   .sticky-stage {
     position: static;
+    height: auto;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sticky-stage,
+  .sticky-stage-inner,
   .sticky-stage .range,
   .sticky-stage .land,
   .sticky-stage .reading,
